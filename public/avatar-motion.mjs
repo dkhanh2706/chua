@@ -2,7 +2,7 @@ const TAU=Math.PI*2;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 
-export function createAvatarMotion(seed=1){return{lastX:null,lastY:null,lastTime:null,totalDistance:0,walkDistance:0,phase:0,stride:48,moveBlend:0,sit:0,lastAction:'stand',direction:'down',heading:Math.PI,ritual:null,ritualKey:null,wasMoving:false,stepIndex:0,stepCount:0,seed:Math.abs(seed)||1,nextBlink:null,blinkAt:-Infinity};}
+export function createAvatarMotion(seed=1){return{lastX:null,lastY:null,lastTime:null,totalDistance:0,walkDistance:0,phase:0,stride:48,moveBlend:0,sit:0,salute:0,lastAction:'stand',direction:'down',heading:Math.PI,ritual:null,ritualKey:null,wasMoving:false,stepIndex:0,stepCount:0,seed:Math.abs(seed)||1,nextBlink:null,blinkAt:-Infinity};}
 
 export function advanceAvatarMotion(state,player,time,dt){
   dt=Math.max(0,Math.min(.1,dt));
@@ -24,6 +24,8 @@ export function advanceAvatarMotion(state,player,time,dt){
   state.sit+=Math.max(-dt/.5,Math.min(dt/.5,sitTarget-state.sit));
   state.sit=clamp(state.sit);
   const sit=smooth(0,1,state.sit);
+  state.salute=clamp(state.salute+(action==='salute'?dt:-dt)/.35);
+  const salute=smooth(0,1,state.salute);
   const moving=distance>.003&&action==='stand'&&!ritualActive&&state.sit<.02;
   if(moving){
     if(!state.wasMoving){state.walkDistance=0;state.stepIndex=0;}
@@ -46,6 +48,6 @@ export function advanceAvatarMotion(state,player,time,dt){
     if(state.ritual.kind==='incense'){incense=prayer;bow=.22*smooth(.28,.5,progress)*(1-smooth(.66,.94,progress));reach=smooth(.55,.7,progress)*(1-smooth(.8,.97,progress));}
     else bow=smooth(.16,.46,progress)*(1-smooth(.64,.98,progress));
   }
-  const name=ritualActive?state.ritual.kind:state.sit>0&&state.sit<1?(sitTarget?'sit_down':'sit_up'):sitTarget?'sit_idle':state.moveBlend>.03?'walk':'idle';
-  return{name,sit,bow,prayer,incense,reach,progress,locked:ritualActive||name==='sit_up',phase:state.phase,moveBlend:state.moveBlend,heading:state.heading,direction:state.direction,blink:blink*(1-sit*.87),breath:Math.sin(time*TAU/(sit>.5?6:4.5)+(state.seed%100)/100),stepCount:state.stepCount,totalDistance:state.totalDistance};
+  const name=ritualActive?state.ritual.kind:state.sit>0&&state.sit<1?(sitTarget?'sit_down':'sit_up'):sitTarget?'sit_idle':action==='salute'?'salute':state.moveBlend>.03?'walk':'idle';
+  return{name,salute,sit,bow,prayer,incense,reach,progress,locked:ritualActive||name==='sit_up',phase:state.phase,moveBlend:state.moveBlend,heading:state.heading,direction:state.direction,blink:blink*(1-sit*.87),breath:Math.sin(time*TAU/(sit>.5?6:4.5)+(state.seed%100)/100),stepCount:state.stepCount,totalDistance:state.totalDistance};
 }

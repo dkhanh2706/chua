@@ -3,7 +3,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Server } = require('socket.io');
-const { validPosition,canWalkBetween,groundHeight,SOFA_SEATS,SOFA_REACH, URN, WORLD,WALK_BOUNDS } = require('./public/world');
+const { validPosition,canWalkBetween,groundHeight,SOFA_SEATS,SOFA_REACH, URN, WORLD,WALK_BOUNDS,canSailBetween,nearestBerth,BERTHS,BOARD_RANGE,FLAGPOLE } = require('./public/world');
 const AvatarConfig = require('./public/avatar-config');
 const {ROOM_CAPACITY}=require('./public/world');
 const {INCENSE_SHOP,INCENSE_PACKS,nearIncenseShop}=require('./public/incense-shop');
@@ -22,7 +22,12 @@ function createTemple(options = {}) {
   const now = options.now || Date.now;
   const ttl = options.incenseTTL || 300000;
   let dirty = false;
-  const publicPlayer = p => ({ id: p.id, name: p.name, character: p.character, color: p.color, avatar: p.avatar, x: p.x, y: p.y, action: p.action,sofaSeatId:p.sofaSeatId,hasBroom:p.hasBroom,hasStunGun:p.hasStunGun,blessings:p.blessings,incenseSticks:p.incenseSticks });
+  // One shared yacht. crew[0] steers; an empty yacht rests at a berth.
+  const boat={x:BERTHS[0].x,y:BERTHS[0].y,crew:[]};
+  const publicBoat=()=>({x:boat.x,y:boat.y,crew:[...boat.crew]});
+  const moor=index=>{boat.x=BERTHS[index].x;boat.y=BERTHS[index].y;};
+  const leaveCrew=id=>{boat.crew=boat.crew.filter(member=>member!==id);if(!boat.crew.length)moor(nearestBerth(boat.x,boat.y));};
+  const publicPlayer = p => ({ id: p.id, name: p.name, character: p.character, color: p.color, avatar: p.avatar, x: p.x, y: p.y, action: p.action,sofaSeatId:p.sofaSeatId,hasBroom:p.hasBroom,hasStunGun:p.hasStunGun,onBoat:p.onBoat,blessings:p.blessings,incenseSticks:p.incenseSticks });
   const publicIncense = i => ({ id: i.id, owner: i.owner, slot: i.slot, ttl: Math.max(0, i.expiresAt - now()) });
   const publicPatch=p=>({id:p.id,x:p.x,y:p.y,tree:p.tree,readyIn:Math.max(0,p.availableAt-now())});
   app.disable('x-powered-by');
@@ -46,10 +51,10 @@ function createTemple(options = {}) {
       const code=AvatarConfig.characterCode(input.characterCode);
       if(code&&!AvatarConfig.specialCharacter(code))return socket.emit('join-error','bad-character-code');
       const avatar = AvatarConfig.withCharacterCode(AvatarConfig.normalize(input.avatar, input.character, input.color),code);
-      const p = { id: socket.id, name, character: avatar.gender === 'female' ? 1 : 0, color: avatar.colors.shirt, avatar, x: 450 + spawn * 25, y: 605, action: 'stand',sofaSeatId:null, bowUntil: 0, spawn,hasBroom:false,hasStunGun:false,lastZap:-Infinity,blessings:0,incenseSticks:0,sweepUntil:0,lastHit:-Infinity,downUntil:-Infinity };
+      const p = { id: socket.id, name, character: avatar.gender === 'female' ? 1 : 0, color: avatar.colors.shirt, avatar, x: 450 + spawn * 25, y: 605, action: 'stand',sofaSeatId:null,onBoat:false, bowUntil: 0, spawn,hasBroom:false,hasStunGun:false,lastZap:-Infinity,blessings:0,incenseSticks:0,sweepUntil:0,lastHit:-Infinity,downUntil:-Infinity };
       players.set(socket.id, p);
       socket.join('temple');
-      socket.emit('joined', { id: p.id, players: [...players.values()].map(publicPlayer), incense: [...incense.values()].map(publicIncense),leaves:[...leafPatches.values()].map(publicPatch) });
+      socket.emit('joined', { boat:publicBoat(),id: p.id, players: [...players.values()].map(publicPlayer), incense: [...incense.values()].map(publicIncense),leaves:[...leafPatches.values()].map(publicPatch) });
       socket.to('temple').emit('player-joined', publicPlayer(p));
       socket.emit('chat-history',messages);
       io.emit('presence', { online: players.size, capacity: ROOM_CAPACITY });
@@ -71,26 +76,43 @@ function createTemple(options = {}) {
       const p = players.get(socket.id);
       const time = now();
       if (!p || !input || typeof input.x !== 'number' || typeof input.y !== 'number' || !Number.isFinite(input.x) || !Number.isFinite(input.y) || time - lastMove < 35) return;
-      if (p.bowUntil > time || p.sweepUntil > time || p.sofaSeatId) return;
+      if (p.bowUntil > time || p.sweepUntil > time || p.sofaSeatId || p.onBoat && boat.crew[0] !== p.id) return;
       const x = Math.max(WALK_BOUNDS.left, Math.min(WALK_BOUNDS.right, input.x));
       const y = Math.max(WALK_BOUNDS.rear, Math.min(WALK_BOUNDS.front, input.y));
-      if (!validPosition(x, y)||!canWalkBetween(p.x,p.y,x,y)) return;
+      if (p.onBoat ? !canSailBetween(p.x,p.y,x,y) : !validPosition(x, y)||!canWalkBetween(p.x,p.y,x,y)) return;
       const maxDistance = 230 * Math.min((time - (lastMove || time - 50)) / 1000, 1) + 14;
       if (Math.hypot(x - p.x, y - p.y) > maxDistance) return;
       lastMove = time;
       p.x = x; p.y = y; p.action = 'stand'; dirty = true;
+      if (p.onBoat) { boat.x = x; boat.y = y; for (const id of boat.crew) Object.assign(players.get(id), { x, y }); }
     });
     socket.on('action', action => {
       const p = players.get(socket.id);
-      if (!p || !['stand', 'sit', 'bow'].includes(action) || p.bowUntil > now() || p.sweepUntil > now()) return;
+      if (!p || p.onBoat || !['stand', 'sit', 'bow', 'salute'].includes(action) || p.bowUntil > now() || p.sweepUntil > now()) return;
       if(p.sofaSeatId){
         if(action!=='stand')return;
         const seat=SOFA_SEATS.find(s=>s.id===p.sofaSeatId);p.x=seat.approachX;p.y=seat.approachY;p.sofaSeatId=null;p.action='stand';p.bowUntil=now()+500;
         io.to('temple').emit('sofa-changed',{id:p.id,x:p.x,y:p.y,sofaSeatId:null,action:'stand'});dirty=true;return;
       }
+      if (action === 'salute' && Math.hypot(p.x - FLAGPOLE.x, p.y - FLAGPOLE.y) > FLAGPOLE.reach) return;
       p.action = action;
       p.bowUntil = action === 'bow' ? now() + 1500 : 0;
       dirty = true;
+    });
+    socket.on('boat',input=>{
+      const p=players.get(socket.id);if(!p||typeof input?.board!=='boolean')return;
+      const fail=code=>socket.emit('boat-error',code),time=now();
+      if(p.action!=='stand'||p.sofaSeatId||p.bowUntil>time||p.sweepUntil>time||p.downUntil>time||p.onBoat===input.board)return fail('busy');
+      if(input.board){
+        if(Math.hypot(p.x-boat.x,p.y-boat.y)>BOARD_RANGE)return fail('far');
+        boat.crew.push(p.id);p.x=boat.x;p.y=boat.y;
+      }else{
+        const index=nearestBerth(boat.x,boat.y),berth=BERTHS[index];
+        if(Math.hypot(boat.x-berth.x,boat.y-berth.y)>BOARD_RANGE)return fail('far');
+        leaveCrew(p.id);p.x=berth.land.x;p.y=berth.land.y;
+      }
+      p.onBoat=input.board;
+      io.to('temple').emit('boat-changed',{boat:publicBoat(),id:p.id,x:p.x,y:p.y,onBoat:p.onBoat});dirty=true;
     });
     socket.on('sit-sofa',input=>{
       const p=players.get(socket.id);if(!p)return;
@@ -182,7 +204,7 @@ function createTemple(options = {}) {
       const p=players.get(socket.id);if(!p)return;
       const time=now(),fail=code=>socket.emit('hit-error',code);
       if(!p.hasBroom)return fail('broom');
-      if(p.action!=='stand'||p.bowUntil>time||p.sweepUntil>time)return fail('busy');
+      if(p.onBoat||p.action!=='stand'||p.bowUntil>time||p.sweepUntil>time)return fail('busy');
       if(time-p.lastHit<HIT_COOLDOWN)return fail('cooldown');
       if(typeof input?.heading!=='number'||!Number.isFinite(input.heading))return fail('direction');
       const heading=((input.heading%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
@@ -214,9 +236,12 @@ function createTemple(options = {}) {
       swingTimers.add(timer);
     });
     socket.on('disconnect', () => {
+      const gone=players.get(socket.id);
       if (!players.delete(socket.id)) return;
+      // The next passenger takes the helm; an abandoned yacht returns to the closest pier.
+      if(gone.onBoat){leaveCrew(socket.id);io.to('temple').emit('boat-changed',{boat:publicBoat()});}
       io.to('temple').emit('player-left', { id: socket.id });
-      if (!players.size){incense.clear();messages.length=0;for(const p of leafPatches.values())p.availableAt=0;}
+      if (!players.size){incense.clear();messages.length=0;for(const p of leafPatches.values())p.availableAt=0;moor(0);}
       io.emit('presence', { online: players.size, capacity: ROOM_CAPACITY });
       dirty = true;
     });

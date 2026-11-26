@@ -210,7 +210,7 @@ export function createAvatar(appearance){
 
 export function poseAvatar(model,player,time,dt){
   const motion=advanceAvatarMotion(model.motion,player,time,dt);model.motionOutput=motion;
-  const {sit,bow,prayer,incense,reach,moveBlend,phase,breath}=motion;
+  const {salute,sit,bow,prayer,incense,reach,moveBlend,phase,breath}=motion;
   model.seatedOnSofa=!!player.sofaSeatId||!!model.seatedOnSofa&&sit>0;
   const damp=(value,target)=>THREE.MathUtils.damp(value,target,22,Math.min(dt,.1));
   // A broom blow leans the torso for one frame only; take it out before damping.
@@ -234,6 +234,18 @@ export function poseAvatar(model,player,time,dt){
     arm.quaternion.slerp(armPose.upper,sit);
     model.elbows[i].rotation.set(-.1,0,0);model.elbows[i].quaternion.slerp(armPose.elbow,sit);
     model.wrists[i].rotation.set(0,damp(model.wrists[i].rotation.y,side*clasp*.4),0);
+    // Attention: both arms straight down, then the right hand rises flat to the brow.
+    if(salute>0){
+      const elbow=model.elbows[i],down=new THREE.Vector3(0,-1,0);
+      arm.quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,side*.04)),salute);
+      elbow.quaternion.slerp(new THREE.Quaternion(),salute);
+      if(i===0){
+        const upper=new THREE.Quaternion().setFromUnitVectors(down,new THREE.Vector3(-.7,.62,.36).normalize());
+        const joint=down.clone().applyQuaternion(upper).multiplyScalar(model.rig?.armUpper??.34).add(arm.position);
+        const lower=new THREE.Quaternion().setFromUnitVectors(down,new THREE.Vector3(-.14,arm.position.y+.52,.24).sub(joint).normalize());
+        arm.quaternion.slerp(upper,salute);elbow.quaternion.slerp(upper.clone().invert().multiply(lower),salute);
+      }
+    }
     if(prayer>0){
       // Solve each arm toward its own side of the chest. The outward elbow
       // pole keeps the forearms folded neatly without crossing the centerline.

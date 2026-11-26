@@ -8,6 +8,7 @@ import {findWalkingRoute} from './navigation.mjs';
   let muted=false;try{muted=localStorage.getItem('temple-muted')==='true';}catch{}
   let socket=null,myId=null,active=false,joining=false;
   let target=null,lastFrame=performance.now(),lastSent=0,lastPosition=null,localBowUntil=0,incensePending=false,sofaPending=false,lastHit=-Infinity,lastZap=-Infinity;
+  let boat={x:0,y:0,crew:[]},boatPending=false;
   let toastTimer,pendingJoin,joinTimer,uiTimer=0;
   let unread=0,chatPending=false;
   let purchasePending=null;
@@ -141,7 +142,7 @@ import {findWalkingRoute} from './navigation.mjs';
     socket.on('chat-message',message=>appendChat(message));
     socket.on('chat-error',code=>{chatPending=false;$('chat-send').disabled=false;$('chat-error').textContent=code==='rate-limit'?'Bạn gửi hơi nhanh. Chờ một chút rồi gửi lại nhé.':'Tin nhắn cần có từ 1 đến 300 ký tự.';});
     socket.on('joined',data=>{
-      myId=data.id;players.clear();items.clear();for(const p of data.players)players.set(p.id,{...p,tx:p.x,ty:p.y});for(const item of data.incense)items.set(item.id,{...item,end:performance.now()+item.ttl});
+      myId=data.id;boat=data.boat;boatPending=false;view.boat=boat;players.clear();items.clear();for(const p of data.players)players.set(p.id,{...p,tx:p.x,ty:p.y});for(const item of data.incense)items.set(item.id,{...item,end:performance.now()+item.ttl});
       active=true;setJoining(false);$('entry-dialog').close();target=null;clearMovement();lastPosition=null;localBowUntil=0;incensePending=false;sofaPending=false;lastHit=-Infinity;lastZap=-Infinity;purchasePending=null;$('incense-shop-dialog').close();updateIncenseUI(players.get(myId));
       gameHost.prepend(gameCanvas);document.body.classList.add('playing');view.setActive(true);setCamera('overhead');
       leafPatches.clear();for(const patch of data.leaves||[])leafPatches.set(patch.id,{...patch,readyAt:performance.now()+patch.readyIn});
@@ -153,6 +154,14 @@ import {findWalkingRoute} from './navigation.mjs';
     socket.on('join-error',code=>{setJoining(false);$('join-error').textContent=errorMessages[code]||'Chưa thể vào sân chùa.';if($('connection-dialog').open){$('connection-dialog').close();showHome();$('join-error').textContent=errorMessages[code]||'Chưa thể vào sân chùa.';}});
     socket.on('player-joined',p=>{players.set(p.id,{...p,tx:p.x,ty:p.y});updatePeople();toast(`${p.name} vừa ghé vào sân chùa.`);});
     socket.on('player-left',p=>{players.delete(p.id);updatePeople();});
+    socket.on('boat-changed',data=>{
+      const wasCaptain=boat.crew[0]===myId;boat=data.boat;view.boat=boat;
+      if(!wasCaptain&&boat.crew[0]===myId&&data.id!==myId){lastPosition=null;toast('Bạn được cầm lái du thuyền.');}
+      const p=players.get(data.id);if(!p)return;Object.assign(p,{x:data.x,y:data.y,tx:data.x,ty:data.y,onBoat:data.onBoat,moving:false});
+      if(data.id===myId){view.faceVoyage(p.onBoat,window.nearestBerth(data.boat.x,data.boat.y));boatPending=false;target=null;clearMovement();lastPosition={x:p.x,y:p.y};updateYardUI(p,performance.now());toast(!p.onBoat?'Bạn đã lên bờ.':boat.crew[0]===myId?'Bạn cầm lái. Ra khơi rồi ghé sát bến để đậu.':'Đã lên du thuyền. Ngồi ngắm biển nhé.');}
+      updatePeople();
+    });
+    socket.on('boat-error',code=>{boatPending=false;toast({far:'Tới sát thuyền ở bến hơn nhé.'}[code]||'Đợi hoàn thành động tác nhé.');});
     socket.on('sofa-changed',data=>{
       const p=players.get(data.id);if(!p)return;Object.assign(p,{x:data.x,y:data.y,tx:data.x,ty:data.y,action:data.action,sofaSeatId:data.sofaSeatId,ritual:null,moving:false});
       if(data.id===myId){sofaPending=false;if(data.sofaSeatId){target=null;clearMovement();}localBowUntil=performance.now()+500;lastPosition={x:p.x,y:p.y};}
@@ -261,7 +270,10 @@ import {findWalkingRoute} from './navigation.mjs';
   function nearbySofaSeat(me){return availableSofaSeats().filter(s=>Math.hypot(me.x-s.approachX,me.y-s.approachY)<=window.SOFA_REACH&&window.canWalkBetween(me.x,me.y,s.approachX,s.approachY)).sort((a,b)=>Math.hypot(me.x-a.approachX,me.y-a.approachY)-Math.hypot(me.x-b.approachX,me.y-b.approachY))[0];}
   function requestSofa(seatId){if(!active||sofaPending||performance.now()<localBowUntil)return;sofaPending=true;sendMove(true);socket.emit('sit-sofa',{seatId});}
   function exitSofaLocally(me){const seat=window.SOFA_SEATS.find(s=>s.id===me.sofaSeatId);if(!seat)return;me.x=seat.approachX;me.y=seat.approachY;me.sofaSeatId=null;}
-  function action(type){const me=players.get(myId);if(!active||!me||sofaPending||performance.now()<localBowUntil)return;if(type==='bow'&&me.sofaSeatId){toast('Đứng dậy khỏi sofa để cúi lạy nhé.');return;}target=null;clearMovement();if(type==='sit')type=me.action==='sit'?'stand':'sit';if(type==='sit'){const seat=nearbySofaSeat(me);if(seat){requestSofa(seat.id);return;}}const fromSit=me.action==='sit';if(type==='stand')exitSofaLocally(me);me.action=type;if(type==='bow'){me.ritual={kind:'bow',start:performance.now(),fromSit};localBowUntil=performance.now()+1500;}else{me.ritual=null;if(fromSit&&type==='stand')localBowUntil=performance.now()+500;}socket.emit('action',type);updatePeople();}
+  function action(type){const me=players.get(myId);if(!active||!me||me.onBoat||sofaPending||performance.now()<localBowUntil)return;if(type==='bow'&&me.sofaSeatId){toast('Đứng dậy khỏi sofa để cúi lạy nhé.');return;}target=null;clearMovement();if(type==='sit')type=me.action==='sit'?'stand':'sit';if(type==='sit'){const seat=nearbySofaSeat(me);if(seat){requestSofa(seat.id);return;}}const fromSit=me.action==='sit';if(type==='stand')exitSofaLocally(me);me.action=type;if(type==='bow'){me.ritual={kind:'bow',start:performance.now(),fromSit};localBowUntil=performance.now()+1500;}else{me.ritual=null;if(fromSit&&type==='stand')localBowUntil=performance.now()+500;}socket.emit('action',type);updatePeople();}
+  const nearFlag=me=>Math.hypot(me.x-window.FLAGPOLE.x,me.y-window.FLAGPOLE.y)<=window.FLAGPOLE.reach;
+  // Sending the position first lets the server judge the same spot.
+  $('salute').onclick=()=>{const me=players.get(myId);if(!active||!me)return;const attention=me.action==='salute';if(!attention&&(!nearFlag(me)||me.action!=='stand'||performance.now()<localBowUntil))return;target=null;clearMovement();sendMove(true);me.action=attention?'stand':'salute';socket.emit('action',me.action);updatePeople();updateYardUI(me,performance.now());};
   $('sit').onclick=()=>action('sit');$('bow').onclick=()=>action('bow');
   function plant(){if(!active||incensePending)return;const me=players.get(myId);if(!me)return;if(!(me.incenseSticks>0)){toast('Bạn chưa có nhang. Quét lá tích phước rồi mua ở xe Bán nhang của Jerry nhé.');return;}if(Math.hypot(me.x-URN.x,me.y-URN.y)>80){toast('Lại gần lư hương trong chính điện nhé.');return;}if(performance.now()<localBowUntil)return;if([...items.values()].filter(i=>i.owner===myId).length>=3){toast('Bạn đang có 3 nén hương. Hãy đợi hương tàn.');return;}incensePending=true;$('incense').disabled=true;sendMove(true);socket.emit('plant-incense');}
   $('incense').onclick=plant;
@@ -273,13 +285,20 @@ import {findWalkingRoute} from './navigation.mjs';
     const sweeping=me.sweepStart&&now-me.sweepStart*1000<SWEEP_DURATION,canSweep=!!me.hasBroom&&!!patch;
     $('broom-label').textContent=me.hasBroom?'Trả chổi':'Lấy chổi';$('broom-pickup').setAttribute('aria-pressed',String(!!me.hasBroom));$('broom-pickup').hidden=!rack;$('broom-pickup').disabled=!rack||busy;
     $('sweep-leaves').hidden=!canSweep&&!sweeping;$('sweep-leaves').disabled=!canSweep||busy;$('sweep-label').textContent=sweeping?'Đang quét…':'Quét lá';
-    $('broom-hit').hidden=!me.hasBroom;$('broom-hit').disabled=!me.hasBroom||busy||now-lastHit<HIT_COOLDOWN;
+    $('broom-hit').hidden=!me.hasBroom||!!me.onBoat;$('broom-hit').disabled=!me.hasBroom||busy||now-lastHit<HIT_COOLDOWN;
     $('hit-label').textContent='Var nhau';
     const zapTarget=me.hasStunGun&&!busy?nearestZapTarget(me,now):null;
     $('stungun-toggle').setAttribute('aria-pressed',String(!!me.hasStunGun));$('stungun-label').textContent=me.hasStunGun?'Cất chích điện':'Chích điện';$('stungun-toggle').disabled=busy;
     $('zap-hit').hidden=!zapTarget;$('zap-hit').disabled=!zapTarget||now-lastZap<ZAP_COOLDOWN;
-    document.querySelector('.yard-tools').hidden=!!me.sofaSeatId||!shop&&!rack&&!canSweep&&!sweeping&&!me.hasBroom&&!zapTarget;
-    $('broom-hint').textContent=shop?'Jerry bán nhang · Dùng phước quét lá để mua':sweeping?'Dọn sân thêm sạch':me.hasStunGun?'Lại gần ai đó để hiện nút Chích · Trúng người mất 2 phước':me.hasBroom?'G / Var nhau: vung chổi phía trước · Trúng người mới mất 1 phước':canSweep?'Chạm để quét · +1 phước lành':'Chạm để lấy chổi trên giá';
+    const attention=me.action==='salute',showSalute=!me.onBoat&&(attention||nearFlag(me));
+    $('salute').hidden=!showSalute;$('salute').disabled=!attention&&(busy||me.action!=='stand');$('salute').textContent=attention?'Nghỉ':'Nghiêm';$('salute').setAttribute('aria-pressed',String(attention));
+    const hull=boatSpot(),captain=boat.crew[0]===myId,spot=me.onBoat?hull:me;
+    const berth=window.BERTHS[window.nearestBerth(hull.x,hull.y)],atBerth=Math.hypot(hull.x-berth.x,hull.y-berth.y)<=window.BOARD_RANGE;
+    const showBoat=!!me.onBoat||Math.hypot(spot.x-hull.x,spot.y-hull.y)<=window.BOARD_RANGE;
+    $('boat-toggle').hidden=!showBoat;$('boat-toggle').disabled=busy||boatPending||!!me.onBoat&&!atBerth;
+    $('boat-toggle').textContent=!me.onBoat?'Lên thuyền':atBerth?'Lên bờ':captain?'Lái tới bến':'Chờ cập bến';
+    document.querySelector('.yard-tools').hidden=!!me.sofaSeatId||!showBoat&&!showSalute&&!shop&&!rack&&!canSweep&&!sweeping&&!me.hasBroom&&!zapTarget;
+    $('broom-hint').textContent=showSalute?(attention?'Đang chào cờ · Bấm Nghỉ hoặc bước đi':'Bấm Nghiêm để chào cờ'):showBoat?`${boat.crew.length}/${window.BOAT_SEATS.length} chỗ · ${!me.onBoat?'Bấm Lên thuyền (B)':captain?'Bạn cầm lái · Ghé bến rồi bấm B':'Lên bờ khi thuyền cập bến'}`:shop?'Jerry bán nhang · Dùng phước quét lá để mua':sweeping?'Dọn sân thêm sạch':me.hasStunGun?'Lại gần ai đó để hiện nút Chích · Trúng người mất 2 phước':me.hasBroom?'G / Var nhau: vung chổi phía trước · Trúng người mới mất 1 phước':canSweep?'Chạm để quét · +1 phước lành':'Chạm để lấy chổi trên giá';
     if(me.hitStart&&now-me.hitStart*1000<HIT_DURATION)$('location-hint').textContent='Đang vung chổi về phía trước…';
     if(me.knockdown&&now/1000-me.struckStart<me.knockdown)$('location-hint').textContent='Bị chổi quật té ngã… đang lồm cồm bò dậy';
     if(sweeping)$('location-hint').textContent='Đang quét lá…';
@@ -300,6 +319,10 @@ import {findWalkingRoute} from './navigation.mjs';
   function takeBroom(){const me=players.get(myId);if(!active||!me||performance.now()<localBowUntil)return;const rack=nearestRack(me);if(!rack){toast('Tới giá chổi gần cổng hoặc bên vườn để lấy chổi nhé.');return;}sendMove(true);socket.emit('broom',{rackId:rack.id,take:!me.hasBroom});}
   function sweepLeaves(){const me=players.get(myId);if(!active||!me||performance.now()<localBowUntil)return;if(!me.hasBroom){toast('Tới giá chổi để lấy chổi trước nhé.');return;}const patch=nearestLeaves(me,leafPatches.values(),performance.now());if(!patch){toast('Tới gần đám lá dưới cây để quét nhé.');return;}target=null;clearMovement();sendMove(true);socket.emit('sweep',{patchId:patch.id});}
   function hitBroom(){const me=players.get(myId),now=performance.now();if(!active||!me||!me.hasBroom||me.action!=='stand'||now<localBowUntil||now-lastHit<HIT_COOLDOWN)return;const model=view.models.get(myId);if(!model)return;const heading=model.yaw??model.root.rotation.y;target=null;clearMovement();sendMove(true);socket.emit('broom-hit',{heading});}
+  // The yacht is wherever its captain is; empty, it rests where the server left it.
+  function boatSpot(){return players.get(boat.crew[0])||boat;}
+  function toggleBoat(){const me=players.get(myId);if(!active||!me||boatPending||performance.now()<localBowUntil||me.action!=='stand')return;boatPending=true;target=null;clearMovement();sendMove(true);socket.emit('boat',{board:!me.onBoat});}
+  $('boat-toggle').onclick=toggleBoat;
   $('broom-hit').onclick=hitBroom;
   $('broom-pickup').onclick=takeBroom;$('sweep-leaves').onclick=sweepLeaves;
   const movementKeys=['w','a','s','d','arrowup','arrowleft','arrowdown','arrowright'];
@@ -312,6 +335,7 @@ import {findWalkingRoute} from './navigation.mjs';
     if(key==='v'){e.preventDefault();const modes=['overhead','panorama','follow'];setCamera(modes[(modes.indexOf(view.mode)+1)%modes.length]);}if(key==='r'){e.preventDefault();view.resetCamera();}
     if(key==='e'){e.preventDefault();action('sit');}if(key===' '){e.preventDefault();action('bow');}if(key==='f'){e.preventDefault();plant();}
     if(key==='g'){e.preventDefault();hitBroom();}
+    if(key==='b'){e.preventDefault();toggleBoat();}
   });
   document.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{clearMovement();target=null;});document.addEventListener('visibilitychange',()=>{clearMovement();target=null;lastFrame=performance.now();});
   // A tap chooses a ground point via raycasting; a drag rotates the camera.
@@ -349,7 +373,9 @@ import {findWalkingRoute} from './navigation.mjs';
   document.addEventListener('touchcancel',()=>{touchTap=null;lastTouchTap=null;},{passive:true});
   for(const type of ['gesturestart','gesturechange'])document.addEventListener(type,e=>{if(inGameSurface(e))e.preventDefault();},{passive:false});
   function walkTo(clientX,clientY){
-    if(!active||performance.now()<localBowUntil)return;const hit=view.pick(clientX,clientY);if(!hit)return;
+    if(!active||performance.now()<localBowUntil)return;
+    if(players.get(myId)?.onBoat){toast(boat.crew[0]!==myId?'Bạn đang là khách trên thuyền.':view.mobile?'Kéo cần điều khiển để lái thuyền.':'Dùng WASD hoặc phím mũi tên để lái thuyền.');return;}
+    const hit=view.pick(clientX,clientY);if(!hit)return;
     if(hit.incenseShop){goToIncenseShop();return;}
     let {x,y}=hit,sofaSeat=null;
     if(hit.sofaSeatId){const requested=window.SOFA_SEATS.find(s=>s.id===hit.sofaSeatId);sofaSeat=availableSofaSeats().filter(s=>s.sofaId===requested.sofaId).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(!sofaSeat){toast('Ghế này đã đủ chỗ. Bạn chọn hàng ghế khác nhé.');return;}x=sofaSeat.approachX;y=sofaSeat.approachY;}
@@ -370,6 +396,7 @@ import {findWalkingRoute} from './navigation.mjs';
       if(me){
         const wantsMove=keys.size>0||Math.hypot(joystickInput.x,joystickInput.y)>.1||!!target;
         if(me.action==='sit'&&wantsMove&&now>=localBowUntil){exitSofaLocally(me);me.action='stand';me.ritual=null;velocity.x=0;velocity.y=0;localBowUntil=now+500;socket.emit('action','stand');updatePeople();}
+        if(me.action==='salute'&&wantsMove){me.action='stand';socket.emit('action','stand');updatePeople();}
         let dx=0,dy=0;
         if(now>=localBowUntil){
           if(keys.has('w')||keys.has('arrowup'))dy--;if(keys.has('s')||keys.has('arrowdown'))dy++;if(keys.has('a')||keys.has('arrowleft'))dx--;if(keys.has('d')||keys.has('arrowright'))dx++;
@@ -377,23 +404,25 @@ import {findWalkingRoute} from './navigation.mjs';
           if(dx||dy){const direction=view.movement(dx,dy);dx=direction.x;dy=direction.y;}
           if(target&&target.route.length){let point=target.route[0],distance=Math.hypot(point.x-me.x,point.y-me.y);while(distance<3&&target.route.length>1){target.route.shift();point=target.route[0];distance=Math.hypot(point.x-me.x,point.y-me.y);}dx=distance>.001?(point.x-me.x)/distance:0;dy=distance>.001?(point.y-me.y)/distance:0;}
         }
-        const length=Math.hypot(dx,dy),speed=(view.mode==='overhead'?100:180)*Math.min(1,length);
+        const length=Math.hypot(dx,dy),speed=(me.onBoat?window.BOAT_SPEED:view.mode==='overhead'?100:180)*Math.min(1,length);
         velocity.x=easeVelocity(velocity.x,length?dx/length*speed:0,dt);velocity.y=easeVelocity(velocity.y,length?dy/length*speed:0,dt);
-        if(now<localBowUntil||me.action!=='stand'){velocity.x=0;velocity.y=0;}
+        const passenger=me.onBoat&&boat.crew[0]!==myId;
+        if(passenger){const hull=boatSpot();me.x=hull.x;me.y=hull.y;target=null;}
+        if(now<localBowUntil||me.action!=='stand'||passenger){velocity.x=0;velocity.y=0;}
         dx=velocity.x*dt;dy=velocity.y*dt;
         const oldX=me.x,oldY=me.y;
         if(target?.route.length===1&&Math.hypot(target.x-me.x,target.y-me.y)<=Math.max(2,Math.hypot(dx,dy))){me.x=target.x;me.y=target.y;const meditate=target.meditate,sofaSeatId=target.sofaSeatId,incenseShop=target.incenseShop;target=null;velocity.x=0;velocity.y=0;if(meditate){sendMove(true);action('sit');}else if(sofaSeatId)requestSofa(sofaSeatId);else if(incenseShop)openIncenseShop();}
-        else{if(validPosition(me.x+dx,me.y))me.x+=dx;else velocity.x=0;if(validPosition(me.x,me.y+dy))me.y+=dy;else velocity.y=0;}
-        me.moving=Math.hypot(me.x-oldX,me.y-oldY)>.003;if(me.x!==oldX)me.face=me.x>oldX?1:-1;
+        else{const open=me.onBoat?window.sailable:validPosition;if(open(me.x+dx,me.y))me.x+=dx;else velocity.x=0;if(open(me.x,me.y+dy))me.y+=dy;else velocity.y=0;}
+        me.moving=!me.onBoat&&Math.hypot(me.x-oldX,me.y-oldY)>.003;if(me.x!==oldX)me.face=me.x>oldX?1:-1;
         if(me.action==='bow'&&now>=localBowUntil){me.action='stand';updatePeople();}
-        sendMove();
+        if(!passenger)sendMove();
         for(const p of players.values())if(p.id!==myId){const dx=p.tx-p.x,dy=p.ty-p.y;p.moving=Math.hypot(dx,dy)>1;p.x+=dx*Math.min(1,dt*13);p.y+=dy*Math.min(1,dt*13);if(Math.abs(dx)>.1)p.face=dx>0?1:-1;}
         sound.update(t,me.x,me.y,view.yaw);
         if(now-uiTimer>150){
           uiTimer=now;
           const near=Math.hypot(me.x-URN.x,me.y-URN.y)<=80,ownIncense=[...items.values()].filter(i=>i.owner===myId).length;
           $('incense').disabled=!(me.incenseSticks>0)||!near||!!me.sofaSeatId||incensePending||now<localBowUntil||ownIncense>=3||items.size>=12;
-          $('sit').disabled=now<localBowUntil||sofaPending;$('bow').disabled=now<localBowUntil||!!me.sofaSeatId;
+          $('sit').disabled=now<localBowUntil||sofaPending||!!me.onBoat;$('bow').disabled=now<localBowUntil||!!me.sofaSeatId||!!me.onBoat;
           $('incense').title=!(me.incenseSticks>0)?'Quét lá tích phước rồi mua nhang ở xe của Jerry':near?`Thắp một nén hương (F) · Còn ${me.incenseSticks} cây`:'Lại gần lư hương trong chính điện';
           const moveHint=view.mobile?'Kéo cần để di chuyển · Vuốt để nhìn quanh':'Kéo để xoay góc nhìn · WASD để đi · Chạm vào sân để bước đi';
           $('location-hint').textContent=now<localBowUntil?(me.action==='bow'?(me.ritual?.kind==='incense'?'Đang dâng hương…':'Đang cúi lạy…'):me.action==='sit'?'Đang ngồi xuống…':'Đang đứng dậy…'):window.lotusAt(me.x,me.y)?(me.action==='sit'?'Thả lỏng trên lá sen · Lắng nghe mặt hồ':'Lá sen thiền · Bấm E hoặc Ngồi thiền'):near?(ownIncense>=3?'Bạn đã cắm 3 nén · Đợi hương tàn':!(me.incenseSticks>0)?'Chưa có nhang · Quét lá tích phước rồi ghé xe của Jerry':items.size>=12?'Lư hương đã đầy':incensePending?'Đang chuẩn bị dâng hương…':`Còn ${me.incenseSticks} cây nhang · F / Thắp nhang`):canVisitShop(me)?'Xe Bán nhang của Jerry · Bấm Mua nhang':moveHint;
@@ -401,6 +430,7 @@ import {findWalkingRoute} from './navigation.mjs';
           $('location-hint').dataset.contextual=String(near||!!window.lotusAt(me.x,me.y)||watching||now<localBowUntil);
           $('sit-label').textContent=me.action==='sit'?'Đứng dậy':nearbySeat?.watching?'Ngắm pháo hoa':nearbySeat?'Ngồi sofa':'Ngồi thiền';$('sit').setAttribute('aria-pressed',String(me.action==='sit'));
           if(watching)$('location-hint').textContent=view.mobile?'Vuốt trái/phải để nhìn quanh · Đứng dậy để rời ghế':'Kéo chuột trái/phải để nhìn quanh · Đứng dậy để rời ghế';
+          if(me.onBoat)$('location-hint').textContent=passenger?'Ngồi ngắm biển · Lên bờ khi thuyền cập bến':view.mobile?'Kéo cần để lái thuyền · Ghé bến để đậu':'WASD để lái thuyền · Ghé bến rồi bấm B để đậu';
           updateYardUI(me,now);
         }
       }
