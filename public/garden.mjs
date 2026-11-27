@@ -4,8 +4,8 @@ import {makeTreeLayout,seededRandom,fallingLeafPose} from './garden-layout.mjs';
 const TAU=Math.PI*2,UP=new THREE.Vector3(0,1,0);
 const PALETTES=[['#28744a','#398b51','#55a75e','#75bb75'],['#387d43','#4b9850','#6ab05f','#88c477'],['#256f50','#378b60','#53a86d','#7fbd86']];
 
-export function makeLeafGeometry(species=0){
-  const positions=[],uvs=[],colors=[],indices=[],rows=9;
+export function makeLeafGeometry(species=0,rows=9){
+  const positions=[],uvs=[],colors=[],indices=[];
   for(let i=0;i<=rows;i++){
     const t=i/rows;
     let width=species===0?.34*Math.sin(Math.PI*Math.pow(t,.63))**.75:species===1?.32*Math.sin(Math.PI*t)**.7*(.75+.25*Math.cos(t*Math.PI*8)):.18*Math.sin(Math.PI*t)**.7;
@@ -59,9 +59,9 @@ function canopyTexture(){
 }
 
 export class TempleGarden{
-  constructor(parent,{batterySaver=false,groundHeight=()=>0}={}){
+  constructor(parent,{batterySaver=false,lowPoly=false,groundHeight=()=>0}={}){
     this.root=new THREE.Group();this.root.name='detailed-garden';parent.add(this.root);this.layout=makeTreeLayout();this.trees=[];this.birds=[];this.audioSources=[];this.fallBatches=[];this.wind={value:0};this.groundHeight=groundHeight;
-    this.dummy=new THREE.Object3D();this.matrix=new THREE.Matrix4();this.color=new THREE.Color();this.branchTransforms=[];this.crownTransforms=[];this.leafMap=leafTexture();this.barkMap=barkTexture();this.geometries=[0,1,2].map(makeLeafGeometry);
+    this.dummy=new THREE.Object3D();this.matrix=new THREE.Matrix4();this.color=new THREE.Color();this.branchTransforms=[];this.crownTransforms=[];this.leafMap=leafTexture();this.barkMap=barkTexture();this.geometries=[0,1,2].map(species=>makeLeafGeometry(species,lowPoly?5:9));
     this.material=new THREE.MeshStandardMaterial({map:this.leafMap,roughness:.94,side:THREE.DoubleSide,vertexColors:true});
     this.material.onBeforeCompile=shader=>{
       shader.uniforms.uGardenTime=this.wind;
@@ -78,7 +78,7 @@ export class TempleGarden{
     this.material.customProgramCacheKey=()=> 'garden-leaf-wind-v1';
     this.branchGeometry=new THREE.CylinderGeometry(.72,1,1,9);this.branchMaterial=new THREE.MeshStandardMaterial({map:this.barkMap,roughness:1,color:'#80694d'});
     for(const tree of this.layout)this.buildTree(tree);
-    const crownGeo=new THREE.SphereGeometry(1,24,16),crownPoints=crownGeo.attributes.position;
+    const crownGeo=new THREE.SphereGeometry(1,...(lowPoly?[14,10]:[24,16])),crownPoints=crownGeo.attributes.position;
     for(let i=0;i<crownPoints.count;i++){const x=crownPoints.getX(i),y=crownPoints.getY(i),z=crownPoints.getZ(i),r=1+.06*Math.sin(x*9+y*7)*Math.cos(z*11-y*5);crownPoints.setXYZ(i,x*r,y*r,z*r);}crownGeo.computeVertexNormals();
     const canopyMap=canopyTexture();
     this.crowns=new THREE.InstancedMesh(crownGeo,new THREE.MeshStandardMaterial({color:'#ffffff',map:canopyMap,bumpMap:canopyMap,bumpScale:.08,roughness:.98}),this.crownTransforms.length);this.crowns.name='lush-green-tree-crowns';

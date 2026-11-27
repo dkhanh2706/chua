@@ -26,6 +26,16 @@ test('every tree has individual veined leaves and branches, with a bounded mobil
   assert.equal(garden.audioSources.length,4);assert.ok(garden.audioSources.every(s=>Number.isFinite(s.position.y)&&s.position.y>3));garden.sing('bird-0',6,1);assert.equal(garden.birds[0].singUntil,7);
   garden.dispose();
 });
+test('phones get lighter leaf and crown meshes without losing any leaves',async()=>{
+  const {TempleGarden}=await import('../public/garden.mjs'),{Group}=await import('three');
+  const full=new TempleGarden(new Group()),light=new TempleGarden(new Group(),{lowPoly:true});
+  const triangles=mesh=>mesh.geometry.index.count/3;
+  assert.ok(triangles(light.trees[0].foliage)<triangles(full.trees[0].foliage)*.6);
+  assert.ok(triangles(light.crowns)<triangles(full.crowns)*.4);
+  assert.equal(light.trees[0].foliage.count,full.trees[0].foliage.count);
+  for(const n of light.geometries.flatMap(g=>Array.from(g.attributes.normal.array)))assert.ok(Number.isFinite(n));
+  full.dispose();light.dispose();
+});
 test('fallen leaves descend from their crown and settle above the ground without jumping back up during a fall',async()=>{
   const {fallingLeafPose}=await import('../public/garden-layout.mjs');
   const leaf={x:1,y:8,z:2,fallTime:10,cycle:15,offset:0,drift:2,crossDrift:.5,seed:1,size:.5};

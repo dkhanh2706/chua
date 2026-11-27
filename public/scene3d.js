@@ -121,7 +121,7 @@ export class TempleView {
     const entryTiles=[];for(let row=0;row<10;row++)for(let column=0;column<11;column++)entryTiles.push({p:[-10+column*2,-.045,25+row*2],s:[1.94,.12,1.94]});
     instances(s,boxGeo,mat('#d2c8ae'),entryTiles).name='finished-entrance-path';
     this.entrance=buildEntranceGate(s,{roof});this.gateRoof=this.entrance.roofs;
-    this.garden=new TempleGarden(s,{batterySaver:this.mobile&&this.quality==='balanced',groundHeight});
+    this.garden=new TempleGarden(s,{batterySaver:this.mobile&&this.quality==='balanced',lowPoly:this.mobile,groundHeight});
     this.yardCare=new YardCare(s,this.garden,groundHeight);this.stunGuns=new StunGuns(s);
     this.incenseCart=new IncenseCart(s,window.TempleIncense.INCENSE_SHOP);
     this.hitBursts=new HitBursts(s);
@@ -147,7 +147,12 @@ export class TempleView {
     for(const x of [-1,1]){const handle=mesh(g,new THREE.TorusGeometry(.4,.09,10,32),mat('#b59051'),x*1.78,1.18,0);handle.rotation.y=.3;}
     this.incenseSmoke=new IncenseSmoke(g);
   }
-  setActive(active){this.active=active;this.yaw=this.homeYaw=0;this.width=0;this.studio.width=0;this.studio.dirty=true;this.look.set(0,0,active?8:0);this.setMode(active?'overhead':'panorama');if(active){if(!this.worldBuilt){this.buildWorld();this.worldBuilt=true;}this.resetCamera();}}
+  setActive(active){this.active=active;this.yaw=this.homeYaw=0;this.width=0;this.studio.width=0;this.studio.dirty=true;this.look.set(0,0,active?8:0);this.setMode(active?'overhead':'panorama');if(active){if(!this.worldBuilt){this.buildWorld();if(this.mobile)this.trimSmallShadows();this.worldBuilt=true;}this.resetCamera();}}
+  // Phones: props this small barely register in the 1024px shadow map but each one costs an extra draw call.
+  trimSmallShadows(){
+    this.worldRoot.updateWorldMatrix(true,true);const sphere=new THREE.Sphere();
+    this.worldRoot.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.castShadow)return;if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();if(sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld).radius<.5)o.castShadow=false;});
+  }
   pixelRatioForViewport(){
     const size=this.canvasSize||{width:window.innerWidth,height:window.innerHeight};
     return Math.min(window.devicePixelRatio,this.quality==='high'?1.8:1.5,Math.sqrt((this.mobile?2000000:4000000)/Math.max(1,size.width*size.height)));
@@ -160,7 +165,7 @@ export class TempleView {
   updateShadows(pos,time,players){
     if(!this.mobile)return;
     const animated=players.some(p=>p.moving||p.action==='bow'||['sit_down','sit_up'].includes(this.models.get(p.id)?.motionOutput.name)||time-(p.hitStart??-100)<.8||time-(p.zapStart??-100)<.5||time-(p.shockStart??-100)<(p.shockDuration||0)||time-(p.struckStart??-100)<(p.knockdown||.65)||time-(p.sweepStart??-100)<.9);
-    const interval=animated?0:1/12;
+    const interval=animated?1/30:1/12;
     if(time-(this.lastShadowUpdate??-Infinity)<interval)return;
     this.lastShadowUpdate=time;
     const wide=this.mode==='panorama',extent=wide?65:this.mode==='follow'?36:24,x=wide?0:pos.x,z=wide?0:pos.z;
