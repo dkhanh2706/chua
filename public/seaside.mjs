@@ -3,6 +3,7 @@ import {seededRandom} from './garden-layout.mjs';
 import {addNightLight} from './night-lights.mjs';
 import {buildMausoleum,buildFlagSquare} from './mausoleum.mjs';
 import {waterWaveGLSL,sampleWaterWaves} from './water-waves.mjs';
+import {buildYacht,buildDocks} from './yacht.mjs';
 
 // Use the same shoreline for displacement, breaking waves and the waterline.
 const shorelineGLSL=()=>`
@@ -32,7 +33,7 @@ export class Seaside{
   constructor(parent,night={value:0}){
     this.layout=window.COAST;this.shore=window.coastShoreZ;this.height=window.coastHeight;this.progress=window.coastProgress;
     this.root=new THREE.Group();this.root.name='open-sea-and-sloping-beach';parent.add(this.root);
-    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.buildDocks();this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);
+    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);
   }
   buildBeach(){
     const c=this.layout,geometry=grid(260,240,(v,u)=>{
@@ -168,48 +169,18 @@ export class Seaside{
       }
       this.boats.push({root:boat,x,z,angle,phase:i*1.7});
     }
-    this.buildYacht();
-  }
-  // The yacht visitors share: wide open decks, so the overhead camera sees every seat.
-  buildYacht(){
-    const paint=color=>new THREE.MeshStandardMaterial({color,roughness:.6});
-    const white=paint('#f4f1e8'),navy=paint('#23486b'),teak=paint('#c79a66'),cushion=paint('#2f6f8f'),chrome=new THREE.MeshStandardMaterial({color:'#cfd6d8',metalness:.6,roughness:.35});
-    const ferry=new THREE.Group();ferry.name='drivable-yacht';this.root.add(ferry);
-    const outline=new THREE.Shape();outline.moveTo(-2.5,-6);outline.lineTo(2.5,-6);outline.quadraticCurveTo(2.85,-5.7,2.85,-5);outline.lineTo(2.8,2);outline.bezierCurveTo(2.6,4.6,1.3,6.4,0,7.2);outline.bezierCurveTo(-1.3,6.4,-2.6,4.6,-2.8,2);outline.lineTo(-2.85,-5);outline.quadraticCurveTo(-2.85,-5.7,-2.5,-6);
-    const slab=(depth,material,y,scale)=>{const m=this.part(ferry,new THREE.ExtrudeGeometry(outline,{depth,bevelEnabled:false}),material,0,y,0,scale,scale,1);m.rotation.x=Math.PI/2;return m;};
-    slab(.65,white,.9,1);slab(.55,navy,.25,.94);slab(.05,teak,.95,.93);
-    const box=new THREE.BoxGeometry(1,1,1),post=new THREE.CylinderGeometry(.04,.04,1,8);
-    const add=(material,x,y,z,sx,sy,sz)=>this.part(ferry,box,material,x,y,z,sx,sy,sz);
-    // Passenger sofas sit exactly under the shared seat positions.
-    for(const seat of window.BOAT_SEATS.slice(1)){
-      const bx=seat.x-Math.sin(seat.heading)*.55,bz=seat.z-Math.cos(seat.heading)*.55,side=Math.abs(Math.sin(seat.heading))>.5;
-      add(white,seat.x,1.13,seat.z,side?1:1.6,.36,side?1.6:1);add(cushion,seat.x,1.38,seat.z,side?1:1.55,.16,side?1.55:1);
-      add(cushion,bx,1.75,bz,side?.22:1.6,.75,side?1.6:.22);
-    }
-    // Foredeck cabin, windscreen and helm.
-    add(white,0,1.25,3.9,2.7,.6,1.9);add(navy,0,1.25,3.9,2.74,.18,1.94);
-    const glass=new THREE.MeshStandardMaterial({color:'#8fc7d6',transparent:true,opacity:.45,roughness:.1});
-    add(glass,0,1.85,3,2.7,.65,.07).rotation.x=.35;
-    add(white,0,1.4,2.35,.7,.9,.35);
-    const wheel=this.part(ferry,new THREE.TorusGeometry(.34,.05,8,24),teak,0,2,2.12);wheel.rotation.x=-.35;
-    // Railings leave the middle of each side open for boarding.
-    const rail=(a,b)=>{
-      const from=new THREE.Vector3(a[0],1.85,a[1]),to=new THREE.Vector3(b[0],1.85,b[1]),bar=this.part(ferry,post,chrome,...from.clone().add(to).multiplyScalar(.5).toArray(),1,from.distanceTo(to),1);
-      bar.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.clone().sub(from).normalize());
-      for(const end of [from,to])this.part(ferry,post,chrome,end.x,1.4,end.z,1,.9,1);
-    };
-    for(const s of [-1,1]){rail([s*2.6,-5.7],[s*2.65,-2.4]);rail([s*2.65,.9],[s*2.6,2]);rail([s*2.6,2],[s*1.7,4.9]);rail([s*1.7,4.9],[0,6.7]);rail([s*2.5,-5.75],[s*.9,-5.75]);}
-    // Flag at the stern.
-    this.part(ferry,post,chrome,0,2.1,-5.75,1,2.3,1);add(paint('#c0503c'),0,3,-6.15,.04,.45,.75);
-    this.ferry=ferry;this.ferryAngle=0;this.ferryAt=null;this.deckY=this.layout.waterY+1.13;
+    this.ferry=buildYacht();this.root.add(this.ferry);this.ferryAngle=0;this.ferryAt=null;this.deckY=this.layout.waterY+1.13;
   }
   // The yacht follows its captain; empty, it rests at its berth.
   sail(captain,boat,time,dt){
     const spot=captain||boat,x=(spot.x-500)/10,z=(spot.y-350)/10;
-    if(!captain)this.ferryAngle=window.BERTHS[window.nearestBerth(spot.x,spot.y)].heading;
+    const berth=window.BERTHS[window.nearestBerth(spot.x,spot.y)],turnTo=angle=>{this.ferryAngle+=(THREE.MathUtils.euclideanModulo(angle-this.ferryAngle+Math.PI,Math.PI*2)-Math.PI)*Math.min(1,dt*2.5);};
+    if(!captain)this.ferryAngle=berth.heading;
     else if(this.ferryAt){
       const dx=x-this.ferryAt.x,dz=z-this.ferryAt.z;
-      if(Math.hypot(dx,dz)>.002){const turn=THREE.MathUtils.euclideanModulo(Math.atan2(dx,dz)-this.ferryAngle+Math.PI,Math.PI*2)-Math.PI;this.ferryAngle+=turn*Math.min(1,dt*2.5);}
+      if(Math.hypot(dx,dz)>.002)turnTo(Math.atan2(dx,dz));
+      // A hull parked in its bay straightens up alongside the jetty.
+      else if(Math.hypot(spot.x-berth.x,spot.y-berth.y)<1)turnTo(berth.heading);
     }
     this.ferryAt={x,z};
     this.float(this.ferry,x,z,this.ferryAngle,time);
@@ -242,15 +213,6 @@ export class Seaside{
     geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
     this.island=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
     this.island.name='second-island';this.island.receiveShadow=true;this.root.add(this.island);
-  }
-  buildDocks(){
-    const plank=new THREE.MeshStandardMaterial({color:'#a9845c',roughness:.95}),post=new THREE.MeshStandardMaterial({color:'#6d503a',roughness:.95});
-    const box=new THREE.BoxGeometry(1,1,1),pile=new THREE.CylinderGeometry(.22,.26,1,10),top=window.DOCK_Y;
-    this.docks=new THREE.Group();this.docks.name='boat-docks';this.root.add(this.docks);
-    for(const d of window.DOCKS){
-      for(let z=d.z0+.4;z<d.z1;z+=.8)this.part(this.docks,box,plank,d.x,top-.09,z,4.4,.16,.74);
-      for(let i=0;i<=4;i++)for(const side of [-1,1])this.part(this.docks,pile,post,d.x+side*2.3,top-1.1,d.z0+1+i*(d.z1-d.z0-1.2)/4,1,2.9,1);
-    }
   }
   buildLighthouse(){
     const root=new THREE.Group(),x=-50,z=-113;root.name='offshore-lighthouse';root.position.set(x,this.layout.waterY,z);this.root.add(root);this.lighthouse=root;

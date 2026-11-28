@@ -40,6 +40,7 @@ test('server: six board one yacht, only the captain steers, the helm passes on a
   assert.deepEqual({x:pa.x,y:pa.y},away.land);
   now+=250;b.emit('move',{x:home.x,y:away.y-20});await wait();assert.equal(pb.y,away.y-20);
   for(const s of sockets.slice(2))await ask(s,false,'boat-changed');
+  assert.equal(pb.y,away.y,'stepping off nearby parks the yacht in its bay');
   const gone=next(a,'boat-changed');b.disconnect();
   assert.deepEqual((await gone).boat,{x:away.x,y:away.y,crew:[]},'an empty yacht snaps to the nearest pier');
 });

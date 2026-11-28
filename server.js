@@ -3,7 +3,7 @@ const http = require('node:http');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { Server } = require('socket.io');
-const { validPosition,canWalkBetween,groundHeight,SOFA_SEATS,SOFA_REACH, URN, WORLD,WALK_BOUNDS,canSailBetween,nearestBerth,BERTHS,BOARD_RANGE,FLAGPOLE } = require('./public/world');
+const { validPosition,canWalkBetween,groundHeight,SOFA_SEATS,SOFA_REACH, URN, WORLD,WALK_BOUNDS,canSailBetween,nearestBerth,BERTHS,BOARD_RANGE,DOCK_RANGE,FLAGPOLE } = require('./public/world');
 const AvatarConfig = require('./public/avatar-config');
 const {ROOM_CAPACITY}=require('./public/world');
 const {INCENSE_SHOP,INCENSE_PACKS,nearIncenseShop}=require('./public/incense-shop');
@@ -108,8 +108,9 @@ function createTemple(options = {}) {
         boat.crew.push(p.id);p.x=boat.x;p.y=boat.y;
       }else{
         const index=nearestBerth(boat.x,boat.y),berth=BERTHS[index];
-        if(Math.hypot(boat.x-berth.x,boat.y-berth.y)>BOARD_RANGE)return fail('far');
-        leaveCrew(p.id);p.x=berth.land.x;p.y=berth.land.y;
+        if(Math.hypot(boat.x-berth.x,boat.y-berth.y)>DOCK_RANGE)return fail('far');
+        moor(index);leaveCrew(p.id);p.x=berth.land.x;p.y=berth.land.y;
+        for(const id of boat.crew)Object.assign(players.get(id),{x:boat.x,y:boat.y});
       }
       p.onBoat=input.board;
       io.to('temple').emit('boat-changed',{boat:publicBoat(),id:p.id,x:p.x,y:p.y,onBoat:p.onBoat});dirty=true;

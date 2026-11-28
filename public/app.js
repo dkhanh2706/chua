@@ -157,6 +157,7 @@ import {findWalkingRoute} from './navigation.mjs';
     socket.on('boat-changed',data=>{
       const wasCaptain=boat.crew[0]===myId;boat=data.boat;view.boat=boat;
       if(!wasCaptain&&boat.crew[0]===myId&&data.id!==myId){lastPosition=null;toast('Bạn được cầm lái du thuyền.');}
+      if(data.onBoat===false)for(const id of data.boat.crew){const q=players.get(id);if(!q)continue;const {x,y}=data.boat;Object.assign(q,{x,y,tx:x,ty:y});if(id===myId){lastPosition={x,y};target=null;velocity.x=0;velocity.y=0;}}
       const p=players.get(data.id);if(!p)return;Object.assign(p,{x:data.x,y:data.y,tx:data.x,ty:data.y,onBoat:data.onBoat,moving:false});
       if(data.id===myId){view.faceVoyage(p.onBoat,window.nearestBerth(data.boat.x,data.boat.y));boatPending=false;target=null;clearMovement();lastPosition={x:p.x,y:p.y};updateYardUI(p,performance.now());toast(!p.onBoat?'Bạn đã lên bờ.':boat.crew[0]===myId?'Bạn cầm lái. Ra khơi rồi ghé sát bến để đậu.':'Đã lên du thuyền. Ngồi ngắm biển nhé.');}
       updatePeople();
@@ -293,12 +294,12 @@ import {findWalkingRoute} from './navigation.mjs';
     const attention=me.action==='salute',showSalute=!me.onBoat&&(attention||nearFlag(me));
     $('salute').hidden=!showSalute;$('salute').disabled=!attention&&(busy||me.action!=='stand');$('salute').textContent=attention?'Nghỉ':'Nghiêm';$('salute').setAttribute('aria-pressed',String(attention));
     const hull=boatSpot(),captain=boat.crew[0]===myId,spot=me.onBoat?hull:me;
-    const berth=window.BERTHS[window.nearestBerth(hull.x,hull.y)],atBerth=Math.hypot(hull.x-berth.x,hull.y-berth.y)<=window.BOARD_RANGE;
+    const berth=window.BERTHS[window.nearestBerth(hull.x,hull.y)],atBerth=Math.hypot(hull.x-berth.x,hull.y-berth.y)<=window.DOCK_RANGE;
     const showBoat=!!me.onBoat||Math.hypot(spot.x-hull.x,spot.y-hull.y)<=window.BOARD_RANGE;
     $('boat-toggle').hidden=!showBoat;$('boat-toggle').disabled=busy||boatPending||!!me.onBoat&&!atBerth;
     $('boat-toggle').textContent=!me.onBoat?'Lên thuyền':atBerth?'Lên bờ':captain?'Lái tới bến':'Chờ cập bến';
     document.querySelector('.yard-tools').hidden=!!me.sofaSeatId||!showBoat&&!showSalute&&!shop&&!rack&&!canSweep&&!sweeping&&!me.hasBroom&&!zapTarget;
-    $('broom-hint').textContent=showSalute?(attention?'Đang chào cờ · Bấm Nghỉ hoặc bước đi':'Bấm Nghiêm để chào cờ'):showBoat?`${boat.crew.length}/${window.BOAT_SEATS.length} chỗ · ${!me.onBoat?'Bấm Lên thuyền (B)':captain?'Bạn cầm lái · Ghé bến rồi bấm B':'Lên bờ khi thuyền cập bến'}`:shop?'Jerry bán nhang · Dùng phước quét lá để mua':sweeping?'Dọn sân thêm sạch':me.hasStunGun?'Lại gần ai đó để hiện nút Chích · Trúng người mất 2 phước':me.hasBroom?'G / Var nhau: vung chổi phía trước · Trúng người mới mất 1 phước':canSweep?'Chạm để quét · +1 phước lành':'Chạm để lấy chổi trên giá';
+    $('broom-hint').textContent=showSalute?(attention?'Đang chào cờ · Bấm Nghỉ hoặc bước đi':'Bấm Nghiêm để chào cờ'):showBoat?`${boat.crew.length}/${window.BOAT_SEATS.length} chỗ · ${!me.onBoat?'Bấm Lên thuyền (B)':captain?'Bạn cầm lái · Vào gần khung sáng rồi bấm B':'Lên bờ khi thuyền cập bến'}`:shop?'Jerry bán nhang · Dùng phước quét lá để mua':sweeping?'Dọn sân thêm sạch':me.hasStunGun?'Lại gần ai đó để hiện nút Chích · Trúng người mất 2 phước':me.hasBroom?'G / Var nhau: vung chổi phía trước · Trúng người mới mất 1 phước':canSweep?'Chạm để quét · +1 phước lành':'Chạm để lấy chổi trên giá';
     if(me.hitStart&&now-me.hitStart*1000<HIT_DURATION)$('location-hint').textContent='Đang vung chổi về phía trước…';
     if(me.knockdown&&now/1000-me.struckStart<me.knockdown)$('location-hint').textContent='Bị chổi quật té ngã… đang lồm cồm bò dậy';
     if(sweeping)$('location-hint').textContent='Đang quét lá…';
@@ -430,7 +431,7 @@ import {findWalkingRoute} from './navigation.mjs';
           $('location-hint').dataset.contextual=String(near||!!window.lotusAt(me.x,me.y)||watching||now<localBowUntil);
           $('sit-label').textContent=me.action==='sit'?'Đứng dậy':nearbySeat?.watching?'Ngắm pháo hoa':nearbySeat?'Ngồi sofa':'Ngồi thiền';$('sit').setAttribute('aria-pressed',String(me.action==='sit'));
           if(watching)$('location-hint').textContent=view.mobile?'Vuốt trái/phải để nhìn quanh · Đứng dậy để rời ghế':'Kéo chuột trái/phải để nhìn quanh · Đứng dậy để rời ghế';
-          if(me.onBoat)$('location-hint').textContent=passenger?'Ngồi ngắm biển · Lên bờ khi thuyền cập bến':view.mobile?'Kéo cần để lái thuyền · Ghé bến để đậu':'WASD để lái thuyền · Ghé bến rồi bấm B để đậu';
+          if(me.onBoat)$('location-hint').textContent=passenger?'Ngồi ngắm biển · Lên bờ khi thuyền cập bến':view.mobile?'Kéo cần để lái · Tới gần khung sáng rồi bấm Lên bờ':'WASD để lái thuyền · Tới gần khung sáng rồi bấm B, thuyền tự đậu';
           updateYardUI(me,now);
         }
       }

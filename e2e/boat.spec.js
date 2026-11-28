@@ -80,7 +80,7 @@ test('a guest rides along and takes the helm when the captain leaves',async({pag
     await hold('d',()=>window.boatQA.me.x>=482);await hold('s',()=>window.boatQA.me.y>=1100);
     await page.locator('#boat-toggle').click();
     await expect(page.locator('#broom-hint')).toContainText('2/6');
-    for(let y=1140;y<=1400;y+=20){captain.emit('move',{x:555,y});await page.waitForTimeout(150);}
+    for(let y=1140;y<=1400;y+=20){captain.emit('move',{x:570,y});await page.waitForTimeout(150);}
     await expect.poll(()=>page.evaluate(()=>Math.round(window.boatQA.me.y))).toBe(1400);
     await expect(page.locator('#boat-toggle')).toHaveText('Chờ cập bến');
     await page.screenshot({path:'test-results/boat-guest.png'});

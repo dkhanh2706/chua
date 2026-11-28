@@ -29,22 +29,23 @@
   const MAUSOLEUM={front:278,halfWidth:24,z0:271.5,z1:308};
   // The flagpole stands in a small square in front of the mausoleum (game units).
   const FLAGPOLE={x:500,y:2870,radius:26,reach:90};
-  const DOCK_Y=-1.7,DOCKS=[{id:'temple',x:0,z0:56.5,z1:82},{id:'island',x:0,z0:210,z1:235}];
+  const DOCK_Y=-1.7,DOCK_HALF=3.8,DOCKS=[{id:'temple',x:0,z0:56.5,z1:82},{id:'island',x:0,z0:210,z1:235}];
   const toGame=(x,z)=>({x:x*10+500,y:z*10+350});
   // One berth beside the sea end of each pier, bow to open water; `land` is where people step off.
-  const BERTHS=[[5.5,77,0,77],[5.5,212,Math.PI,215]].map(([x,z,heading,landZ])=>({...toGame(x,z),heading,land:toGame(0,landZ)}));
+  const BERTHS=[[DOCK_HALF+3.2,77,0,77],[DOCK_HALF+3.2,212,Math.PI,215]].map(([x,z,heading,landZ])=>({...toGame(x,z),heading,land:toGame(0,landZ)}));
   // Yacht seats in metres from its centre (+z is the bow). The first one is the helm.
   const BOAT_SEATS=[{x:0,z:1.5,heading:0},...[-.6,-2.5].flatMap(z=>[-1,1].map(side=>({x:side*1.85,z,heading:-side*Math.PI/2}))),{x:0,z:-4.5,heading:0}];
-  const BOARD_RANGE=100,BOAT_SPEED=140;
+  // Boarding is from the jetty; parking accepts a wider approach and then snaps into the bay.
+  const BOARD_RANGE=120,DOCK_RANGE=180,BOAT_SPEED=140;
   function islandProgress(x,z){return Math.max(0,(Math.hypot(x-ISLAND.x,z-ISLAND.z)-ISLAND.flat)/(ISLAND.shore-ISLAND.flat));}
   function islandHeight(x,z){const t=islandProgress(x,z);return COAST.waterY*smooth(0,1,t)-Math.max(0,t-1)*3;}
-  function dockAt(x,z,margin=0){return DOCKS.find(d=>Math.abs(x-d.x)<=2.2+margin&&z>=d.z0-margin&&z<=d.z1+margin)||null;}
+  function dockAt(x,z,margin=0){return DOCKS.find(d=>Math.abs(x-d.x)<=DOCK_HALF+margin&&z>=d.z0-margin&&z<=d.z1+margin)||null;}
   function sailable(x,y){
     if(!Number.isFinite(x)||!Number.isFinite(y)||x<WALK_BOUNDS.left||x>WALK_BOUNDS.right||y<WALK_BOUNDS.rear||y>WALK_BOUNDS.front)return false;
     const wx=(x-500)/10,wz=(y-350)/10;
     // Margins keep the 13 m hull off the sand, the piers and the lighthouse rocks.
     // shortcut: only the centre is tested, so a hull turned across a pier end can overlap it; check hull points if that shows.
-    const pier=DOCKS.some(d=>Math.abs(wx-d.x)<=5.2&&wz>=d.z0-6.5&&wz<=d.z1+6.5);
+    const pier=DOCKS.some(d=>Math.abs(wx-d.x)<=DOCK_HALF+3&&wz>=d.z0-6.5&&wz<=d.z1+6.5);
     return coastProgress(wx,wz)>1.3&&Math.hypot(wx-ISLAND.x,wz-ISLAND.z)>ISLAND.shore+6&&!pier&&Math.hypot(wx+50,wz+113)>12;
   }
   function canSailBetween(ax,ay,bx,by){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let i=0;i<=steps;i++){const t=i/steps;if(!sailable(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
@@ -123,7 +124,7 @@
     if (Math.abs(x - riverX(505)) <= 66 && y > 475 && y < 535) return bridgeHeight(x,y);
     return 0;
   }
-  const api = { FLAGPOLE,ISLAND,MAUSOLEUM,DOCKS,DOCK_Y,BERTHS,BOAT_SEATS,BOARD_RANGE,BOAT_SPEED,islandHeight,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
+  const api = { FLAGPOLE,ISLAND,MAUSOLEUM,DOCKS,DOCK_Y,DOCK_HALF,BERTHS,BOAT_SEATS,BOARD_RANGE,DOCK_RANGE,BOAT_SPEED,islandHeight,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);
