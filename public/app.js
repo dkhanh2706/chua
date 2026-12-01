@@ -241,9 +241,17 @@ import {findWalkingRoute} from './navigation.mjs';
     if(socket.connected)socket.emit('join',pendingJoin);else socket.connect();
     joinTimer=setTimeout(()=>{if(!joining)return;setJoining(false);socket.disconnect();$('join-error').textContent='Kết nối hơi lâu. Bạn thử vào lại nhé.';if($('connection-dialog').open){$('connection-dialog').close();showHome();}},12000);
   }
-  $('join-form').onsubmit=e=>{e.preventDefault();join();};
-  function showHome(){sound.setInGame(false);active=false;$('incense-shop-dialog').close();myId=null;players.clear();items.clear();clearMovement();target=null;document.body.classList.remove('playing','people-open','settings-open');$('people-toggle').setAttribute('aria-expanded','false');$('settings-toggle').setAttribute('aria-expanded','false');previewHost.prepend(gameCanvas);view?.setActive(false);$('game').hidden=true;$('welcome').hidden=false;$('welcome-footer').hidden=false;$('connection-dialog').close();setJoining(false);if(socket)socket.disconnect();sound.setEnabled(false);status();}
-  $('leave').onclick=()=>{resetChat();showHome();};$('back-home').onclick=()=>{resetChat();showHome();};$('rejoin').onclick=()=>{if(joining)return;join();};
+  // Phones play in landscape. Android can lock it (needs fullscreen + a user tap); iOS cannot, so #rotate-prompt asks.
+  if(localStorage.getItem('temple-portrait'))document.documentElement.classList.add('portrait-ok');
+  async function goLandscape(){
+    if(!matchMedia('(pointer:coarse) and (max-device-width:600px), (pointer:coarse) and (max-device-height:600px)').matches||localStorage.getItem('temple-portrait'))return;
+    try{await document.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape');}catch{}
+  }
+  $('stay-portrait').onclick=()=>{localStorage.setItem('temple-portrait','1');document.documentElement.classList.add('portrait-ok');leaveFullscreen();};
+  function leaveFullscreen(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+  $('join-form').onsubmit=e=>{e.preventDefault();goLandscape();join();};
+  function showHome(){leaveFullscreen();sound.setInGame(false);active=false;$('incense-shop-dialog').close();myId=null;players.clear();items.clear();clearMovement();target=null;document.body.classList.remove('playing','people-open','settings-open');$('people-toggle').setAttribute('aria-expanded','false');$('settings-toggle').setAttribute('aria-expanded','false');previewHost.prepend(gameCanvas);view?.setActive(false);$('game').hidden=true;$('welcome').hidden=false;$('welcome-footer').hidden=false;$('connection-dialog').close();setJoining(false);if(socket)socket.disconnect();sound.setEnabled(false);status();}
+  $('leave').onclick=()=>{resetChat();showHome();};$('back-home').onclick=()=>{resetChat();showHome();};$('rejoin').onclick=()=>{if(joining)return;goLandscape();join();};
   $('help').onclick=()=>{document.body.classList.remove('settings-open');$('settings-toggle').setAttribute('aria-expanded','false');$('help-dialog').showModal();clearMovement();target=null;};document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).close());
   function setCamera(mode){view?.setMode(mode);for(const key of ['overhead','panorama','follow'])$('camera-'+key).setAttribute('aria-pressed',String(mode===key));}
   $('camera-overhead').onclick=()=>setCamera('overhead');$('camera-panorama').onclick=()=>setCamera('panorama');$('camera-follow').onclick=()=>setCamera('follow');$('camera-in').onclick=()=>view?.zoomBy(.85);$('camera-out').onclick=()=>view?.zoomBy(1.18);$('camera-reset').onclick=()=>view?.resetCamera();
