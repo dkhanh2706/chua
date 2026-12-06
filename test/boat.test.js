@@ -13,6 +13,13 @@ test('both piers are walkable from shore and a clear channel joins the two berth
   for(const b of BERTHS){assert.ok(sailable(b.x,b.y));assert.ok(validPosition(b.land.x,b.land.y));assert.equal(validPosition(b.x,b.y),false);}
   assert.equal(sailable(500,350),false);assert.equal(sailable(500,world.ISLAND.z*10+350),false);
   assert.equal(validPosition(500,MAUSOLEUM.front*10+400),false,'nobody walks through the mausoleum');
+  assert.equal(validPosition(world.PAGODA.x*10+500,world.PAGODA.z*10+350),false,'nobody walks into the pagoda pond');
+  assert.ok(validPosition(world.PAGODA.x*10+500,(world.PAGODA.z-world.PAGODA.half-2)*10+350),'the lane in front of the pagoda is open');
+  const far=world.PATH[world.PATH.length-1];
+  assert.ok(findWalkingRoute(BERTHS[1].land.x,BERTHS[1].land.y,far[0]*10+500,far[1]*10+350,validPosition,WALK_BOUNDS),'footbridge leads to the back island');
+  assert.ok(world.groundHeight(world.BRIDGE.x*10+500,351*10+350)>0,'the bridge deck is above the water');
+  assert.equal(validPosition(500+world.COURT_RAIL.radius*10,world.ISLAND.z*10+350),false,'the court balustrade is solid');
+  assert.equal(validPosition(500+(world.BRIDGE.x+world.BRIDGE.half+3)*10,351*10+350),false,'no walking on the open strait');
 });
 
 test('server: six board one yacht, only the captain steers, the helm passes on and an empty yacht moors',async t=>{

@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 import {addNightLight} from './night-lights.mjs';
-import {buildMausoleum,buildFlagSquare} from './mausoleum.mjs';
+import {buildMausoleum,buildFlagSquare,flagTexture} from './mausoleum.mjs';
+import {buildStoneCourt} from './stone-court.mjs';
+import {buildOnePillarPagoda} from './one-pillar-pagoda.mjs';
 import {waterWaveGLSL,sampleWaterWaves} from './water-waves.mjs';
 import {buildYacht,buildDocks} from './yacht.mjs';
+import {buildBridge,buildPath,buildGrassland} from './island2.mjs';
 
 // Use the same shoreline for displacement, breaking waves and the waterline.
 const shorelineGLSL=()=>`
@@ -15,7 +18,7 @@ const shorelineGLSL=()=>`
     float rear=max(0.,(start-p.y)/(start-shore(p.x)));
     float frontShore=66.+2.8*sin(p.x*.055)+1.2*sin(p.x*.13);
     float front=max(0.,(p.y-44.6)/(frontShore-44.6));
-    float island=length(p-vec2(${window.ISLAND.x.toFixed(1)},${window.ISLAND.z.toFixed(1)}))-${window.ISLAND.shore.toFixed(1)};
+    float island=min(${window.ISLANDS.map(i=>`length(p-vec2(${i.x.toFixed(1)},${i.z.toFixed(1)}))-${i.shore.toFixed(1)}`).join(',')});
     return min((length(vec2(side,max(rear,front)))-1.)*20.,island);
   }
 `;
@@ -33,7 +36,7 @@ export class Seaside{
   constructor(parent,night={value:0}){
     this.layout=window.COAST;this.shore=window.coastShoreZ;this.height=window.coastHeight;this.progress=window.coastProgress;
     this.root=new THREE.Group();this.root.name='open-sea-and-sloping-beach';parent.add(this.root);
-    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);
+    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);this.pagoda=buildOnePillarPagoda(this.root);this.bridge=buildBridge();this.court=buildStoneCourt(flagTexture());this.root.add(this.bridge,this.court,buildPath(),buildGrassland());
   }
   buildBeach(){
     const c=this.layout,geometry=grid(260,240,(v,u)=>{
@@ -98,7 +101,10 @@ export class Seaside{
         float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
         void main(){
-          vec2 p=vWorld.xz;float distance=coastDistance(p);
+          vec2 p=vWorld.xz;
+          // No sea beneath the pagoda pond: its reflection lives there.
+          if(abs(p.x-${window.PAGODA.x.toFixed(1)})<${window.PAGODA.pond.toFixed(1)}&&abs(p.y-${window.PAGODA.z.toFixed(1)})<${window.PAGODA.pond.toFixed(1)})discard;
+          float distance=coastDistance(p);
           float swash=sin(uTime*.72+p.x*.035+p.y*.027)*.42+sin(uTime*1.13+p.x*.07)*.13;
           float edge=distance+swash;
           if(edge<0.)discard;
@@ -200,19 +206,30 @@ export class Seaside{
     root.rotation.set(-Math.atan((wave.dx*s+wave.dz*c)*fade),angle,Math.atan((wave.dx*c-wave.dz*s)*fade),'YXZ');
   }
   buildIsland(){
-    const island=window.ISLAND,radius=island.shore+9;
-    const geometry=grid(80,128,(v,u)=>{
-      const a=u*Math.PI*2,x=island.x+Math.sin(a)*v*radius,z=island.z+Math.cos(a)*v*radius;
-      return[x,window.islandHeight(x,z)-.025,z];
+    const grass=new THREE.Color('#79ac5c'),dry=new THREE.Color('#e9d6a7'),wet=new THREE.Color('#b4b397');
+    this.islands=window.ISLANDS.map((island,n)=>{
+      const radius=island.shore+9;
+      const geometry=grid(80,128,(v,u)=>{
+        const a=u*Math.PI*2,x=island.x+Math.sin(a)*v*radius,z=island.z+Math.cos(a)*v*radius;
+        // The first island's flat top sits well below its stone court so the two never flicker.
+        return[x,window.islandHeight(x,z)-(n===0&&v*radius<island.flat-1?1:.025),z];
+      });
+      const colors=[],p=geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const t=Math.max(0,(Math.hypot(p.getX(i)-island.x,p.getZ(i)-island.z)-island.flat)/(island.shore-island.flat));
+        // Stone court and beach on the first island; lawn down to a thin sandy fringe on the second.
+        const color=dry.clone().lerp(wet,THREE.MathUtils.smoothstep(t,.85,1));if(n)color.lerp(grass,1-THREE.MathUtils.smoothstep(t,.55,.82));colors.push(color.r,color.g,color.b);
+      }
+      geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+      if(n){
+        // Open the ground where the pagoda pond is.
+        const pond=window.PAGODA,index=geometry.index.array,inside=i=>Math.max(Math.abs(p.getX(i)-pond.x),Math.abs(p.getZ(i)-pond.z))<pond.pond+.2;
+        geometry.setIndex([...index].filter((_,i)=>{const t=i-i%3;return!(inside(index[t])||inside(index[t+1])||inside(index[t+2]));}));
+      }
+      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+      mesh.name=n?'third-island':'second-island';mesh.receiveShadow=true;this.root.add(mesh);return mesh;
     });
-    const colors=[],p=geometry.attributes.position,grass=new THREE.Color('#83ac76'),dry=new THREE.Color('#e9d6a7'),wet=new THREE.Color('#b4b397');
-    for(let i=0;i<p.count;i++){
-      const t=Math.max(0,(Math.hypot(p.getX(i)-island.x,p.getZ(i)-island.z)-island.flat)/(island.shore-island.flat));
-      const color=dry.clone().lerp(wet,THREE.MathUtils.smoothstep(t,.73,1));color.lerp(grass,1-THREE.MathUtils.smoothstep(t,0,.16));colors.push(color.r,color.g,color.b);
-    }
-    geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    this.island=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
-    this.island.name='second-island';this.island.receiveShadow=true;this.root.add(this.island);
+    this.island=this.islands[0];
   }
   buildLighthouse(){
     const root=new THREE.Group(),x=-50,z=-113;root.name='offshore-lighthouse';root.position.set(x,this.layout.waterY,z);this.root.add(root);this.lighthouse=root;

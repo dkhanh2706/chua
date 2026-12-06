@@ -152,24 +152,11 @@ export function buildMausoleum(parent){
     add(root,post,paint('#5d4632'),x,y+2.4,z,.17,2.4,.17).rotation.z=px<800?-.07:.07;
     for(const [dx,dy,rx] of [[0,4,.9],[-.75,3.05,.85],[.8,2.75,.9],[-.45,2.05,1],[.5,1.7,.75]])scatter(90,paint('#5c8a3c'),[.2,.12,.2],dome(x+dx,y+dy,z,rx,rx*.38,rx*.7));
   }
-
-  // Frangipani framing both sides.
-  for(const px of [75,1545]){
-    const x=X(px),z=1.8;
-    for(const lean of [-.35,0,.35])add(root,post,paint('#6b5c4b'),x+lean*2.4,2.7,z,.18,5.6,.18).rotation.z=-lean;
-    scatter(520,paint('#356b31'),[.55,.17,.3],dome(x,6.5,z,3.8,2.5,2.6));
-    scatter(200,paint('#5d9445'),[.5,.15,.28],dome(x,7,z+.2,3.4,2.2,2.4));
-  }
-
-  // Pale ceremonial paving from the pier to the steps.
-  const paving=new THREE.PlaneGeometry(40,40),uv=paving.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*20,uv.getY(i)*20);
-  const plaza=add(root,paving,paint('#d6c9b6',true),0,.005,20);plaza.rotation.x=-Math.PI/2;plaza.name='mausoleum-plaza';
   return root;
 }
 
 // Red flag with a five-pointed yellow star, drawn as pixels so it needs no canvas.
-function flagTexture(){
+export function flagTexture(){
   const w=192,h=128,data=new Uint8Array(w*h*4);
   const star=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,r=i%2?15:39;return[96+Math.sin(a)*r,64+Math.cos(a)*r];});
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -185,15 +172,13 @@ export function buildFlagSquare(parent){
   const {FLAGPOLE}=window,random=seededRandom(209);
   const root=new THREE.Group();root.name='flag-square';root.position.set((FLAGPOLE.x-500)/10,0,(FLAGPOLE.y-350)/10);parent.add(root);
   const paint=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.85,...extra});
-  const box=new THREE.BoxGeometry(1,1,1),stone=paint('#a65d50'),edge=paint('#e8e2d4'),grass=paint('#4f8a3c'),steel=paint('#dfe4e6',{metalness:.5,roughness:.35});
+  const stone=paint('#a65d50'),edge=paint('#e8e2d4'),steel=paint('#dfe4e6',{metalness:.5,roughness:.35});
   const add=(geometry,material,x,y,z,sx=1,sy=1,sz=1)=>{const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.receiveShadow=true;root.add(mesh);return mesh;};
-  // Flat enough to walk over: a bordered red square with four lawn panels.
-  add(box,edge,0,.005,0,24,.03,18);add(box,stone,0,.012,0,22.8,.03,16.8);
-  for(const x of [-7,7])for(const z of [-5,5]){add(box,edge,x,.018,z,6.4,.03,4.6);add(box,grass,x,.025,z,5.9,.03,4.1);}
+  // The bronze-drum paving around this base belongs to the stone court.
   const round=(radius,height,material,y)=>add(new THREE.CylinderGeometry(radius,radius,height,32),material,0,y,0);
-  round(2.5,.3,edge,.15);round(1.8,.35,stone,.47);round(1,.35,edge,.8);
-  const flowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.14,0),paint('#f6d22c'),90),dummy=new THREE.Object3D();
-  for(let i=0;i<flowers.count;i++){const a=i/flowers.count*Math.PI*2,r=2+random()*.35;dummy.position.set(Math.sin(a)*r,.38+random()*.12,Math.cos(a)*r);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}
+  round(3.4,.3,edge,.15);round(2.6,.35,stone,.47);round(1.5,.35,edge,.8);
+  const flowers=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.14,0),paint('#f6d22c'),120),dummy=new THREE.Object3D();
+  for(let i=0;i<flowers.count;i++){const a=i/flowers.count*Math.PI*2,r=2.8+random()*.35;dummy.position.set(Math.sin(a)*r,.38+random()*.12,Math.cos(a)*r);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);}
   flowers.computeBoundingSphere();root.add(flowers);
   add(new THREE.CylinderGeometry(.09,.17,17,12),steel,0,9.4,0).castShadow=true;
   add(new THREE.SphereGeometry(.26,12,8),paint('#e0b93f',{metalness:.5,roughness:.35}),0,18.05,0);

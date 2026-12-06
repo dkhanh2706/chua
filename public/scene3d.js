@@ -198,7 +198,7 @@ export class TempleView {
     const outdoor=this.moonGarden&&this.ray.intersectObject(this.moonGarden.seats,true).find(hit=>hit.distance<=floorDistance+.05);
     const sofa=outdoor&&(!indoor||outdoor.distance<indoor.distance)?outdoor:indoor;
     if(sofa){const x=sofa.point.x*10+500,y=sofa.point.z*10+350,seat=window.sofaSeatAt(x,y);if(seat)return{x:seat.x,y:seat.y,sofaSeatId:seat.id};}
-    const beach=this.coast&&this.ray.intersectObjects([this.coast.sand,this.coast.island,this.coast.docks],true)[0];
+    const beach=this.coast&&this.ray.intersectObjects([this.coast.sand,...this.coast.islands,this.coast.court,this.coast.docks,this.coast.bridge],true)[0];
     if(beach&&beach.distance<=floorDistance+.05&&window.onCoast(beach.point.x*10+500,beach.point.z*10+350))return{x:beach.point.x*10+500,y:beach.point.z*10+350};
     const hit=new THREE.Vector3();if(!this.ray.ray.intersectPlane(this.plane,hit))return null;let x=hit.x*10+500,y=hit.z*10+350;const height=groundHeight(x,y);if(height){this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-height),hit);x=hit.x*10+500;y=hit.z*10+350;}return{x,y};
   }
@@ -282,8 +282,8 @@ export class TempleView {
     const viewingFov=watching?(this.mobile?76:60):47;if(this.camera.fov!==viewingFov){this.camera.fov=viewingFov;this.camera.updateProjectionMatrix();}
     const close=this.mode==='overhead',wide=this.mode==='panorama'||!this.active;
     // The mausoleum is tall: on its island the camera drops low and pulls back to frame it.
-    const island=window.ISLAND,visiting=!!me&&!me.onBoat&&pos.z>island.z-island.shore-12;
-    const desired=visiting?new THREE.Vector3(wide?0:pos.x,wide?9:pos.y+(close?6:3),wide?island.z-6:pos.z):wide?new THREE.Vector3(pos.x*.28,0,pos.z*.25-2):new THREE.Vector3(pos.x,pos.y+(close?.9:1.1),pos.z-(close?0:6));
+    const island=pos.z>355?window.ISLAND2:window.ISLAND,visiting=!!me&&!me.onBoat&&pos.z>window.ISLAND.z-window.ISLAND.shore-12;
+    const desired=visiting?new THREE.Vector3(wide?island.x:pos.x,wide?9:pos.y+(close?6:3),wide?island.z-6:pos.z):wide?new THREE.Vector3(pos.x*.28,0,pos.z*.25-2):new THREE.Vector3(pos.x,pos.y+(close?.9:1.1),pos.z-(close?0:6));
     const r=visiting&&(wide||close)?(wide?Math.max(70,55/this.camera.aspect):28)*this.zoom:(wide?87:close?(me?.onBoat?30:8.5):40)*this.zoom*(this.camera.aspect<.8?1.15:1);
     const orbitPitch=visiting&&(wide||close)?Math.max(.08,this.pitch-(wide?.6:.3)):close?Math.max(.35,this.pitch):this.pitch;
     const offset=new THREE.Vector3(Math.sin(this.yaw)*Math.cos(orbitPitch)*r,Math.sin(orbitPitch)*r,Math.cos(this.yaw)*Math.cos(orbitPitch)*r);
