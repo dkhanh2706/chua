@@ -25,12 +25,18 @@
   }
   // The second island and both piers are in 3D metres, like COAST.
   const ISLAND={x:0,z:285,flat:52,shore:64};
-  // A smaller grass island further back, reached by a footbridge from the first one.
-  const ISLAND2={x:30,z:408,flat:34,shore:46};
+  // A smaller grass island further back, reached by the golden bridge from the first one.
+  const ISLAND2={x:30,z:412,flat:38,shore:50};
   const ISLANDS=[ISLAND,ISLAND2];
-  const BRIDGE={x:30,z0:326,z1:376,half:2.4,y:.22};
-  // The stone path from the footbridge to the plaza in front of the pagoda pond.
-  const PATH=[[30,376],[30,392],[30,400]];
+  // The deck bows sideways by `bow` and rises to `top` at mid-span.
+  const BRIDGE={x:30,z0:326,z1:376,half:2.6,bow:9,top:4.6};
+  const bridgeT=z=>(z-BRIDGE.z0)/(BRIDGE.z1-BRIDGE.z0);
+  function bridgeX(z){return BRIDGE.x+BRIDGE.bow*Math.sin(Math.PI*bridgeT(z));}
+  function bridgeDeck(z){return .08+BRIDGE.top*Math.sin(Math.PI*Math.max(0,Math.min(1,bridgeT(z))))**2;}
+  // Giant hands under the bridge; x,z mark the deck above each palm.
+  const HANDS=[.3,.7].map(t=>{const z=BRIDGE.z0+t*(BRIDGE.z1-BRIDGE.z0);return{x:bridgeX(z),z};});
+  // The stone path from the bridge to the round court in front of the pagoda pond.
+  const PATH=[[30.4,375.4],[27.8,380],[26.6,385],[27.2,390.5],[29.2,396],[30,402.6]];
   // The mausoleum faces the pier; its footprint covers the steps, flower beds and side trees.
   const MAUSOLEUM={front:278,halfWidth:24,z0:271.5,z1:308};
   // One Pillar Pagoda stands in its square pond on the back island (metres).
@@ -52,8 +58,19 @@
     const a=Math.atan2(dx,dz);return COURT_RAIL.gaps.every(g=>Math.abs(Math.atan2(Math.sin(a-g.angle),Math.cos(a-g.angle)))>g.half-.01);
   }
   function islandProgress(x,z){return Math.min(...ISLANDS.map(i=>Math.max(0,(Math.hypot(x-i.x,z-i.z)-i.flat)/(i.shore-i.flat))));}
-  function bridgeAt(x,z,margin=0){return Math.abs(x-BRIDGE.x)<=BRIDGE.half+margin&&z>=BRIDGE.z0-margin&&z<=BRIDGE.z1+margin;}
-  function bridgeHeight2(z){return BRIDGE.y*Math.min(1,Math.max(0,Math.min(z-BRIDGE.z0,BRIDGE.z1-z)/1.5));}
+  // Nearest point of the curved centre line: z along the bridge and distance to the side.
+  function bridgeSpot(x,z){
+    if(z<BRIDGE.z0-16||z>BRIDGE.z1+16||x<BRIDGE.x-16||x>BRIDGE.x+BRIDGE.bow+16)return null;
+    let c=z,slope=0;
+    for(let i=0;i<5;i++){slope=BRIDGE.bow*Math.PI/(BRIDGE.z1-BRIDGE.z0)*Math.cos(Math.PI*bridgeT(c));c+=((x-bridgeX(c))*slope+z-c)/(1+slope*slope);}
+    return{z:c,side:Math.hypot(x-bridgeX(c),z-c)};
+  }
+  function bridgeAt(x,z,margin=0){const s=bridgeSpot(x,z);return !!s&&s.side<=BRIDGE.half+margin&&s.z>=BRIDGE.z0-margin&&s.z<=BRIDGE.z1+margin;}
+  // Rails along the raised deck, and the hands with their rocks, are solid.
+  function nearBridgeRail(x,z){
+    const s=bridgeSpot(x,z);if(!s||s.z<BRIDGE.z0||s.z>BRIDGE.z1||s.side<=BRIDGE.half)return false;
+    return s.side<BRIDGE.half+.9||HANDS.some(h=>Math.hypot(x-h.x+3,z-h.z)<9);
+  }
   function islandHeight(x,z){const t=islandProgress(x,z);return COAST.waterY*smooth(0,1,t)-Math.max(0,t-1)*3;}
   function dockAt(x,z,margin=0){return DOCKS.find(d=>Math.abs(x-d.x)<=DOCK_HALF+margin&&z>=d.z0-margin&&z<=d.z1+margin)||null;}
   function sailable(x,y){
@@ -62,7 +79,7 @@
     // Margins keep the 13 m hull off the sand, the piers and the lighthouse rocks.
     // shortcut: only the centre is tested, so a hull turned across a pier end can overlap it; check hull points if that shows.
     const pier=DOCKS.some(d=>Math.abs(wx-d.x)<=DOCK_HALF+3&&wz>=d.z0-6.5&&wz<=d.z1+6.5);
-    return coastProgress(wx,wz)>1.3&&ISLANDS.every(i=>Math.hypot(wx-i.x,wz-i.z)>i.shore+6)&&!bridgeAt(wx,wz,3)&&!pier&&Math.hypot(wx+50,wz+113)>12;
+    return coastProgress(wx,wz)>1.3&&ISLANDS.every(i=>Math.hypot(wx-i.x,wz-i.z)>i.shore+6)&&!bridgeAt(wx,wz,10)&&!pier&&Math.hypot(wx+50,wz+113)>12;
   }
   function canSailBetween(ax,ay,bx,by){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let i=0;i<=steps;i++){const t=i/steps;if(!sailable(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
   function nearestBerth(x,y){return BERTHS.reduce((best,b,i)=>Math.hypot(x-b.x,y-b.y)<Math.hypot(x-BERTHS[best].x,y-BERTHS[best].y)?i:best,0);}
@@ -114,7 +131,7 @@
     if(Math.abs(wx)<MAUSOLEUM.halfWidth&&wz>MAUSOLEUM.z0&&wz<MAUSOLEUM.z1)return false;
     if(Math.abs(wx-PAGODA.x)<PAGODA.half&&Math.abs(wz-PAGODA.z)<PAGODA.half)return false;
     if(Math.hypot(x-FLAGPOLE.x,y-FLAGPOLE.y)<FLAGPOLE.radius)return false;
-    if(nearCourtRail(wx,wz))return false;
+    if(nearCourtRail(wx,wz)||nearBridgeRail(wx,wz))return false;
     if(dockAt(wx,wz)||bridgeAt(wx,wz)||islandProgress(wx,wz)<=.99)return true;
     if(coastProgress(wx,wz)>.99||nearGardenWall(wx,wz))return false;
     if(wz< -22.5&&wz> -79&&wx>COAST.cliffX&&wx<57)return false;
@@ -134,7 +151,7 @@
   }
   function canWalkBetween(ax,ay,bx,by){const steps=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/4));for(let i=0;i<=steps;i++){const t=i/steps;if(!validPosition(ax+(bx-ax)*t,ay+(by-ay)*t))return false;}return true;}
   function groundHeight(x, y, time=0) {
-    if(onCoast(x,y)){const wx=(x-500)/10,wz=(y-350)/10,h=Math.max(coastHeight(wx,wz),islandHeight(wx,wz));if(bridgeAt(wx,wz))return Math.max(h,bridgeHeight2(wz));return dockAt(wx,wz)?Math.max(h,DOCK_Y):h;}
+    if(onCoast(x,y)){const wx=(x-500)/10,wz=(y-350)/10,h=Math.max(coastHeight(wx,wz),islandHeight(wx,wz));if(bridgeAt(wx,wz))return Math.max(h,bridgeDeck(bridgeSpot(wx,wz).z));return dockAt(wx,wz)?Math.max(h,DOCK_Y):h;}
     const lotus=lotusAt(x,y);if(lotus)return lotusHeight(lotus.id,time);
     if(pondStepAt(x,y))return .29;
     if(Math.hypot(x-HALL.x,y-HALL.y)<HALL.radius+2&&y<=HALL_ENTRY.y)return HALL.floor;
@@ -142,7 +159,7 @@
     if (Math.abs(x - riverX(505)) <= 66 && y > 475 && y < 535) return bridgeHeight(x,y);
     return 0;
   }
-  const api = { FLAGPOLE,PAGODA,ISLAND,ISLAND2,ISLANDS,BRIDGE,PATH,COURT_RAIL,MAUSOLEUM,DOCKS,DOCK_Y,DOCK_HALF,BERTHS,BOAT_SEATS,BOARD_RANGE,DOCK_RANGE,BOAT_SPEED,islandHeight,islandProgress,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
+  const api = { FLAGPOLE,PAGODA,ISLAND,ISLAND2,ISLANDS,BRIDGE,HANDS,bridgeX,bridgeDeck,bridgeAt,PATH,COURT_RAIL,MAUSOLEUM,DOCKS,DOCK_Y,DOCK_HALF,BERTHS,BOAT_SEATS,BOARD_RANGE,DOCK_RANGE,BOAT_SPEED,islandHeight,islandProgress,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -25,7 +25,7 @@ test('the garden boundary closes behind the temple and mountain and only opens a
   boundary.root.updateMatrixWorld(true);const ray=new Raycaster();
   for(const [x,z] of [[-30,-35],[35,-65]]){ray.set(new Vector3(x,1,z),new Vector3(0,0,-1));assert.ok(ray.intersectObject(boundary.root,true).length,'the rear wall is visible and solid');}
   for(const [a,b] of boundary.segments)for(let i=0;i<=10;i++){const t=i/10,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;assert.ok(world.coastHeight(x,z)>-.025,'the wall follows dry land rather than floating over the beach');}
-  assert.equal(garden.crowns.isInstancedMesh,true);assert.equal(garden.crowns.count,21*24);
+  assert.equal(garden.crowns.isInstancedMesh,true);assert.equal(garden.crowns.count,4*24);
   for(const c of garden.crownTransforms){assert.ok(c.position.x-c.radius>b.left+.6);assert.ok(c.position.x+c.radius<b.right-.6);assert.ok(c.position.z-c.radius>b.rear+.6);assert.ok(c.position.z+c.radius<b.front-.6);}
   garden.dispose();
 });

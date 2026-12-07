@@ -421,7 +421,12 @@ import {findWalkingRoute} from './navigation.mjs';
         dx=velocity.x*dt;dy=velocity.y*dt;
         const oldX=me.x,oldY=me.y;
         if(target?.route.length===1&&Math.hypot(target.x-me.x,target.y-me.y)<=Math.max(2,Math.hypot(dx,dy))){me.x=target.x;me.y=target.y;const meditate=target.meditate,sofaSeatId=target.sofaSeatId,incenseShop=target.incenseShop;target=null;velocity.x=0;velocity.y=0;if(meditate){sendMove(true);action('sit');}else if(sofaSeatId)requestSofa(sofaSeatId);else if(incenseShop)openIncenseShop();}
-        else{const open=me.onBoat?window.sailable:validPosition;if(open(me.x+dx,me.y))me.x+=dx;else velocity.x=0;if(open(me.x,me.y+dy))me.y+=dy;else velocity.y=0;}
+        else{const open=me.onBoat?window.sailable:validPosition;if(open(me.x+dx,me.y))me.x+=dx;else velocity.x=0;if(open(me.x,me.y+dy))me.y+=dy;
+          else{
+            // The golden bridge bends: walking straight into its rail slides along it.
+            const along=window.bridgeAt((me.x-500)/10,(me.y-350)/10)&&[-1,1].find(side=>open(me.x+side*Math.abs(dy)*.7,me.y+dy*.7));
+            if(along){me.x+=along*Math.abs(dy)*.7;me.y+=dy*.7;}else velocity.y=0;
+          }}
         me.moving=!me.onBoat&&Math.hypot(me.x-oldX,me.y-oldY)>.003;if(me.x!==oldX)me.face=me.x>oldX?1:-1;
         if(me.action==='bow'&&now>=localBowUntil){me.action='stand';updatePeople();}
         if(!passenger)sendMove();

@@ -5,7 +5,7 @@ const birdsong=require('../public/birdsong');
 test('every tree has individual veined leaves and branches, with a bounded mobile budget',async()=>{
   const {TempleGarden}=await import('../public/garden.mjs'),{Group}=await import('three');
   const garden=new TempleGarden(new Group(),{batterySaver:true});
-  assert.equal(garden.trees.length,21);assert.equal(new Set(garden.trees.map(t=>t.species)).size,3);
+  assert.equal(garden.trees.length,4);assert.equal(new Set(garden.trees.map(t=>t.species)).size,3);
   assert.ok(garden.trees.every(t=>t.foliage.isInstancedMesh&&t.foliage.count===720&&t.leaves.length>1300));
   assert.ok(garden.trees.every(t=>t.trunk.isMesh&&t.trunk.geometry.attributes.normal.getX(1)>0));
   for(const tree of garden.trees){
@@ -19,7 +19,7 @@ test('every tree has individual veined leaves and branches, with a bounded mobil
     const quadrants=new Set(tree.crowns.map(c=>`${c.position.x>=tree.x}:${c.position.z>=tree.z}`));
     assert.equal(quadrants.size,4,'crown covers all four directions');
   }
-  assert.ok(garden.branches.count>1000);assert.equal(garden.fallBatches.reduce((sum,b)=>sum+b.mesh.count,0),30);
+  assert.ok(garden.branches.count>400);assert.equal(garden.fallBatches.reduce((sum,b)=>sum+b.mesh.count,0),30);
   for(const g of garden.geometries){assert.ok(g.attributes.uv);for(const n of g.attributes.position.array)assert.ok(Number.isFinite(n));for(const n of g.attributes.normal.array)assert.ok(Number.isFinite(n));}
   garden.setQuality(false);assert.equal(garden.fallBatches.reduce((sum,b)=>sum+b.mesh.count,0),72);assert.ok(garden.trees.every(t=>t.foliage.count===t.leaves.length));
   garden.update(5);const a=Array.from(garden.fallBatches[0].mesh.instanceMatrix.array);garden.update(5.5);const b=Array.from(garden.fallBatches[0].mesh.instanceMatrix.array);assert.notDeepEqual(a,b);assert.equal(garden.wind.value,5.5);

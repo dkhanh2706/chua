@@ -70,7 +70,7 @@ export function buildCircularHallShell(parent){
   decor.flush();return root;
 }
 
-export function buildCircularRoofs(parent){
+export function buildCircularRoofs(parent,{lowPoly=false}={}){
   const {HALL,HALL_COLUMNS}=window,cz=(HALL.y-350)/10,roofs=[];
   const tiers=[{radius:22.3,inner:13.2,base:14.35,rise:3.9},{radius:17.2,inner:9.2,base:21.5,rise:3.7},{radius:12.3,inner:.45,base:28.1,rise:4.5}];
   for(let tier=0;tier<tiers.length;tier++){
@@ -81,7 +81,7 @@ export function buildCircularRoofs(parent){
     const underside=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#51382b',side:THREE.DoubleSide,roughness:.9}));underside.position.y=-.16;root.add(underside);
     // Raised radial tile seams and concentric courses follow the curved surface.
     const ribPoints=points.map(p=>new THREE.Vector3(0,p.y+.035,p.x));
-    const ribGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPoints),32,.035,5,false),ribs=new THREE.InstancedMesh(ribGeo,new THREE.MeshStandardMaterial({color:'#68817a',roughness:.8}),144),dummy=new THREE.Object3D();
+    const ribGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPoints),lowPoly?12:32,.035,lowPoly?3:5,false),ribs=new THREE.InstancedMesh(ribGeo,new THREE.MeshStandardMaterial({color:'#68817a',roughness:.8}),144),dummy=new THREE.Object3D();
     for(let i=0;i<144;i++){dummy.rotation.set(0,i*TAU/144,0);dummy.updateMatrix();ribs.setMatrixAt(i,dummy.matrix);}ribs.name='radial-roof-tile-seams';ribs.computeBoundingSphere();root.add(ribs);
     for(let i=0;i<=12;i++){const t=i/12;torus(root,radius+(inner-radius)*t,height(t)+.04,i===0?.13:.026,i===0?gold:'#4d6966');}
     torus(root,radius-.08,base+.12,.13,wood);torus(root,radius-.3,base-.08,.09,gold);

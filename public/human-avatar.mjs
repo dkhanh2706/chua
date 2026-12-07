@@ -120,7 +120,7 @@ export function createHumanAvatar(appearance) {
     }
     return materials.get(key);
   }
-  const sphere = new THREE.SphereGeometry(1, 24, 18);
+  const sphere = new THREE.SphereGeometry(1, ...(globalThis.matchMedia?.('(pointer: coarse)').matches ? [14, 10] : [24, 18]));
   geometries.set("sphere", sphere);
   const group = (p, x = 0, y = 0, z = 0) => {
     const g = new THREE.Group();

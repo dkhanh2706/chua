@@ -37,7 +37,7 @@ export class DayNightCycle{
     const v=this.view;this.amount=THREE.MathUtils.damp(this.amount,this.mode==='night'||this.forcedNight?1:0,3,dt);const n=this.amount;this.uniform.value=n;
     v.scene.background.copy(this.daySky).lerp(this.nightSky,n);v.scene.fog.color.copy(v.scene.background);
     v.daylight.color.copy(this.dayAmbient).lerp(this.nightAmbient,n);v.daylight.groundColor.copy(this.dayGround).lerp(this.nightGround,n);
-    v.daylight.intensity=THREE.MathUtils.damp(v.daylight.intensity,inside?THREE.MathUtils.lerp(.48,.36,n):THREE.MathUtils.lerp(1.8,.62,n),3,dt);
+    v.daylight.intensity=THREE.MathUtils.damp(v.daylight.intensity,inside?THREE.MathUtils.lerp(v.mobile?1.15:.48,v.mobile?.85:.36,n):THREE.MathUtils.lerp(1.8,.62,n),3,dt);
     v.sunlight.color.copy(this.daySun).lerp(this.nightSun,n);v.sunlight.intensity=THREE.MathUtils.damp(v.sunlight.intensity,inside?THREE.MathUtils.lerp(.55,.18,n):THREE.MathUtils.lerp(2.2,.38,n),3,dt);
     v.renderer.toneMappingExposure=THREE.MathUtils.damp(v.renderer.toneMappingExposure,inside?.92:THREE.MathUtils.lerp(1.02,1.14,n),3,dt);
     for(const light of this.lights){light.visible=n>.005;light.intensity=light.userData.nightLight*n;}

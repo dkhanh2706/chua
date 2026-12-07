@@ -6,15 +6,15 @@ import { setupStatuePortraits } from './statue-portraits.mjs';
 export const HALL_RAISE=3.8;
 export const HALL_CEILING=10.3+HALL_RAISE;
 
-export function buildTempleInterior(parent){
+export function buildTempleInterior(parent,{lowPoly=false}={}){
   const root=new THREE.Group();root.name='warm-temple-interior';parent.add(root);
-  const materials=new Map(),cube=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,28,20);
+  const materials=new Map(),cube=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,...(lowPoly?[14,10]:[28,20]));
   const material=(color,extra={})=>{const key=color+JSON.stringify(extra);if(!materials.has(key))materials.set(key,new THREE.MeshStandardMaterial({color,roughness:.8,...extra}));return materials.get(key);};
   const part=(p,g,color,x,y,z,sx=1,sy=1,sz=1,extra={})=>{const m=new THREE.Mesh(g,material(color,extra));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;};
   const box=(p,x,y,z,w,h,d,c)=>part(p,cube,c,x,y,z,w,h,d);
   const ball=(p,x,y,z,w,h,d,c,extra={})=>part(p,sphere,c,x,y,z,w,h,d,extra);
-  const cyl=(p,x,y,z,rt,rb,h,c)=>part(p,new THREE.CylinderGeometry(rt,rb,h,40),c,x,y,z);
-  const tube=(p,points,r,c)=>part(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a))),40,r,8,false),c,0,0,0);
+  const cyl=(p,x,y,z,rt,rb,h,c)=>part(p,new THREE.CylinderGeometry(rt,rb,h,lowPoly?24:40),c,x,y,z);
+  const tube=(p,points,r,c)=>part(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a))),lowPoly?16:40,r,lowPoly?6:8,false),c,0,0,0);
   const gold='#bd8c3f',goldLight='#d4ab60',wood='#523526',trim='#805333';
 
   const hall=window.HALL,radius=hall.radius/10,centerZ=(hall.y-350)/10;
@@ -58,7 +58,7 @@ export function buildTempleInterior(parent){
   const centerRing=part(ceiling,new THREE.TorusGeometry(2.2,.12,8,64),trim,0,HALL_CEILING-.3,centerZ);centerRing.rotation.x=Math.PI/2;
 
   const seats=new THREE.Group();seats.name='temple-sofas';root.add(seats);
-  const upholstery=new THREE.BoxGeometry(1,1,1,8,8,8),vertices=upholstery.attributes.position;
+  const folds=lowPoly?4:8,upholstery=new THREE.BoxGeometry(1,1,1,folds,folds,folds),vertices=upholstery.attributes.position;
   const vertex=new THREE.Vector3(),core=new THREE.Vector3();
   for(let i=0;i<vertices.count;i++){
     vertex.fromBufferAttribute(vertices,i);core.copy(vertex).clampScalar(-.38,.38);
@@ -136,13 +136,15 @@ export function buildTempleInterior(parent){
     const bladeGeo=new THREE.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2,steps:1});bladeGeo.rotateX(-Math.PI/2);
     for(let j=0;j<5;j++){const blade=part(rotor,bladeGeo,'#865c38',0,0,0);blade.rotation.y=j*Math.PI*2/5;}
   }
+  // Every light is paid for by every pixel of the world, so phones keep only a wider altar light.
   const lights=[];
   for(const x of [-14,14])for(const z of [-11.5,-22]){
     cyl(root,x,9.35+HALL_RAISE/2,z,.045,.045,1.2+HALL_RAISE,wood);cyl(root,x,8.45,z,.43,.36,.85,'#e3bf83');
     const glow=ball(root,x,8.45,z,.37,.38,.37,'#ecc17f',{emissive:'#ffc275',emissiveIntensity:.88});
     for(const y of [8.02,8.88])cyl(root,x,y,z,.46,.46,.1,wood);
+    if(lowPoly)continue;
     const light=new THREE.PointLight('#ffc383',22.4,16,1.6);light.position.set(x,7.8,z);root.add(light);lights.push(light);
   }
-  const altarLight=new THREE.PointLight('#ffd698',80,17,1.5);altarLight.position.set(0,6.7,-18.5);root.add(altarLight);lights.push(altarLight);
+  const altarLight=new THREE.PointLight('#ffd698',lowPoly?110:80,lowPoly?26:17,1.5);altarLight.position.set(0,6.7,-18.5);root.add(altarLight);lights.push(altarLight);
   return{root,ceiling,doorway,fans,lights,statue,statues,floor,seats,update(time){fans.forEach((fan,i)=>fan.rotation.y=time*(1.65+i*.08));}};
 }

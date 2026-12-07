@@ -19,6 +19,7 @@ import {CameraObstacles} from './camera-obstacles.mjs';
 import {MoonGarden} from './moon-garden.mjs';
 import {Seaside} from './seaside.mjs';
 import {IncenseCart} from './incense-cart.mjs';
+import {batchStatic} from './static-batch.mjs';
 
 const { WORLD, URN, riverX, groundHeight } = window;
 const TAU=Math.PI*2;
@@ -90,7 +91,8 @@ export class TempleView {
     this.mobile=window.matchMedia('(pointer: coarse)').matches||window.innerWidth<800;
     this.targetFPS=60;
     this.quality='high';
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.autoUpdate=!this.mobile;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
+    this.sharpness=1;this.slowFrames=0;
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
     if(typeof ResizeObserver!=='undefined'){this.resizeObserver=new ResizeObserver(([entry])=>{this.canvasSize=entry.contentRect;});this.resizeObserver.observe(canvas);}
     this.studio=new AvatarStudio(this.renderer);
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#a4afa1');this.scene.fog=new THREE.Fog('#a4afa1',250,1100);
@@ -113,7 +115,7 @@ export class TempleView {
     const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));this.stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:'#dceaff',size:2.3,transparent:true,opacity:0,depthWrite:false,fog:false}));s.add(this.stars);
 
     this.landscape=new GardenLandscape(s,this.cycle.uniform);
-    this.coast=new Seaside(s,this.cycle.uniform);
+    this.coast=new Seaside(s,this.cycle.uniform,{lowPoly:this.mobile});
     this.pond=new LotusPond(s,this.cycle.uniform);
     this.buildTemple();this.buildUrn();
     this.boundary=new GardenBoundary(s,{wallSegments:window.gardenWallSegments()});
@@ -125,14 +127,19 @@ export class TempleView {
     this.yardCare=new YardCare(s,this.garden,groundHeight);this.stunGuns=new StunGuns(s);
     this.incenseCart=new IncenseCart(s,window.TempleIncense.INCENSE_SHOP);
     this.hitBursts=new HitBursts(s);
+    if(this.mobile){
+      for(const root of [this.interior.root,this.entrance.root,this.landscape.riverGarden.bridge,this.coast.mausoleum,this.coast.pagoda,this.coast.court,this.coast.docks,this.coast.ferry,...this.yardCare.lights])batchStatic(root);
+      // Lamps still glow at night; their real lights would multiply the cost of every pixel.
+      for(const lamp of this.worldRoot.getObjectsByProperty('name','warm-night-light'))lamp.removeFromParent();
+    }
     this.cycle.collect();
     // Incense target ring appears when the player chooses a destination.
     this.destination=mesh(s,new THREE.RingGeometry(.45,.55,40),new THREE.MeshBasicMaterial({color:'#fff1bc',transparent:true,opacity:.8,side:THREE.DoubleSide}),0,.2,0);this.destination.rotation.x=-Math.PI/2;this.destination.visible=false;
   }
   buildTemple(){
     const s=this.worldRoot;
-    this.interior=buildTempleInterior(s);
-    this.roofs.push(...buildCircularRoofs(s),this.interior.ceiling);
+    this.interior=buildTempleInterior(s,{lowPoly:this.mobile});
+    this.roofs.push(...buildCircularRoofs(s,{lowPoly:this.mobile}),this.interior.ceiling);
     this.roofs.forEach(g=>g.traverse(o=>{if(o.material){o.material=o.material.clone();o.userData.roof=true;o.userData.roofOpacity=o.material.opacity;}}));
   }
   buildUrn(){
@@ -155,24 +162,38 @@ export class TempleView {
   }
   pixelRatioForViewport(){
     const size=this.canvasSize||{width:window.innerWidth,height:window.innerHeight};
-    return Math.min(window.devicePixelRatio,this.quality==='high'?1.8:1.5,Math.sqrt((this.mobile?2000000:4000000)/Math.max(1,size.width*size.height)));
+    return Math.min(window.devicePixelRatio,this.quality==='high'?1.8*this.sharpness:1.5,Math.sqrt((this.mobile?2000000:4000000)/Math.max(1,size.width*size.height)));
   }
   setQuality(quality){
     if(!['balanced','high'].includes(quality))return;
     this.quality=quality;this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.shadowMap.needsUpdate=true;this.lastShadowUpdate=-Infinity;this.studio.dirty=true;this.garden?.setQuality(this.mobile&&quality==='balanced');this.canvas.dataset.qualityMode=quality;
   }
+  // A phone that stays under about 30 fps for two seconds renders fewer pixels, down to 60%.
+  adaptSharpness(elapsed){
+    if(elapsed>.5)return;
+    this.slowFrames=Math.max(0,this.slowFrames+(elapsed>.034?elapsed:-elapsed));
+    if(this.slowFrames<2||this.sharpness<=.6)return;
+    this.slowFrames=0;this.sharpness=Math.max(.6,this.sharpness-.15);this.renderer.setPixelRatio(this.pixelRatioForViewport());
+  }
   setTimeOfDay(mode){this.cycle.setMode(mode);}
   updateShadows(pos,time,players){
-    if(!this.mobile)return;
+    if(this.mobile){this.updatePhoneShadows(pos);return;}
+    // The desktop shadow map only covers the temple island, so out at sea it keeps its last state.
+    if(pos.z>120&&this.lastShadowUpdate!==undefined)return;
     const animated=players.some(p=>p.moving||p.action==='bow'||['sit_down','sit_up'].includes(this.models.get(p.id)?.motionOutput.name)||time-(p.hitStart??-100)<.8||time-(p.zapStart??-100)<.5||time-(p.shockStart??-100)<(p.shockDuration||0)||time-(p.struckStart??-100)<(p.knockdown||.65)||time-(p.sweepStart??-100)<.9);
     const interval=animated?1/30:1/12;
     if(time-(this.lastShadowUpdate??-Infinity)<interval)return;
-    this.lastShadowUpdate=time;
-    const wide=this.mode==='panorama',extent=wide?65:this.mode==='follow'?36:24,x=wide?0:pos.x,z=wide?0:pos.z;
+    this.lastShadowUpdate=time;this.renderer.shadowMap.needsUpdate=true;
+  }
+  // Phones draw the scenery's shadows once per 8 m step; people keep the soft disc under their feet.
+  updatePhoneShadows(pos){
+    const wide=this.mode==='panorama',extent=wide?65:this.mode==='follow'?36:28,x=wide?0:Math.round(pos.x/8)*8,z=wide?0:Math.round(pos.z/8)*8;
+    const key=[extent,x,z,this.roofHidden,this.gateHidden].join();if(key===this.shadowKey)return;
+    this.shadowKey=key;this.renderer.shadowMap.needsUpdate=true;
+    for(const root of [this.coast.ferry,...[...this.models.values()].map(m=>m.root),...this.yardCare.carried.values(),...this.stunGuns.carried.values()])root.traverse(o=>{o.castShadow=false;});
     this.sunlight.position.set(x-35,65,z+25);this.sunlight.target.position.set(x,0,z);
     const camera=this.sunlight.shadow.camera;
     if(camera.right!==extent){camera.left=-extent;camera.right=extent;camera.top=extent;camera.bottom=-extent;camera.updateProjectionMatrix();}
-    this.renderer.shadowMap.needsUpdate=true;
   }
   renderCreator(appearance){if(!this.ready)return;this.studio.setAppearance(appearance);this.studio.render(this.canvas,this.canvasSize);}
   setMode(mode){if(!['overhead','panorama','follow'].includes(mode))return;this.mode=mode;this.zoom=1;this.pitch=mode==='overhead'?.42:mode==='follow'?.51:.76;this.cameraNeedsSnap=true;this.canvas.dataset.cameraMode=mode;}
@@ -267,7 +288,7 @@ export class TempleView {
     this.incenseSmoke.update(items,t,now);
   }
   render(time,players,items,myId,target){
-    if(!this.ready||!this.active||document.hidden)return;this.lastRendered=time;const dt=Math.min(.05,Math.max(.001,time-this.lastTime));this.lastTime=time;
+    if(!this.ready||!this.active||document.hidden)return;this.lastRendered=time;if(this.mobile)this.adaptSharpness(time-this.lastTime);const dt=Math.min(.05,Math.max(.001,time-this.lastTime));this.lastTime=time;
     const rect=this.canvasSize||this.canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const width=Math.round(rect.width),height=Math.round(rect.height);if(width!==this.width||height!==this.height){this.width=width;this.height=height;this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.setSize(width,height,false);this.camera.aspect=width/height;this.camera.updateProjectionMatrix();}
     if(this.boat)this.coast.sail(players.find(p=>p.id===this.boat.crew[0]),this.boat,time,dt);
     this.syncPlayers(players,myId,time,dt);this.syncIncense(items,time);
@@ -311,8 +332,9 @@ export class TempleView {
     // Cut away the roof only when viewing the hall from above its ceiling.
     const fadeRoof=inside&&this.camera.position.y>HALL_CEILING+.25;
     this.roofs.forEach(g=>g.traverse(o=>{if(o.material){const baseOpacity=o.userData.roofOpacity,transparent=o.isSprite||fadeRoof||baseOpacity<.99||o.material.opacity<.99;if(o.material.transparent!==transparent){o.material.transparent=transparent;o.material.needsUpdate=true;}o.material.opacity=THREE.MathUtils.damp(o.material.opacity,baseOpacity*(fadeRoof?.025:1),9,dt);o.material.depthWrite=!fadeRoof;o.castShadow=!fadeRoof;if(o.isSprite)o.visible=!fadeRoof;}}));
+    this.roofHidden=fadeRoof;
     // Keep the local player visible when the gate falls between them and camera.
-    const gateOccludes=!!me&&pos.z>this.entrance.root.position.z-12&&Math.cos(this.yaw)>.15;
+    const gateOccludes=!!me&&pos.z>this.entrance.root.position.z-12&&Math.cos(this.yaw)>.15;this.gateHidden=gateOccludes;
     this.gateRoof.traverse(o=>{if(o.material){o.material.opacity=THREE.MathUtils.damp(o.material.opacity,gateOccludes?.1:1,10,dt);const transparent=gateOccludes||o.material.opacity<.99;if(o.material.transparent!==transparent){o.material.transparent=transparent;o.material.needsUpdate=true;}o.material.depthWrite=!gateOccludes;o.castShadow=!gateOccludes;}});
     this.canvas.dataset.location=inside?'hall':'garden';
     // ── Animate thác nước ────────────────────────────────────────────────

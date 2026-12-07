@@ -165,7 +165,7 @@ export class TempleGarden{
   buildBirds(){
     const geometry=new THREE.SphereGeometry(1,12,8),dark=new THREE.MeshStandardMaterial({color:'#645e4e',roughness:1}),cream=new THREE.MeshStandardMaterial({color:'#d7c59b',roughness:1}),black=new THREE.MeshBasicMaterial({color:'#393b31'});
     for(let i=0;i<4;i++){
-      const root=new THREE.Group(),head=new THREE.Group(),tree=this.trees[[7,9,11,4][i]];this.root.add(root);root.add(head);head.position.set(0,.13,.12);
+      const root=new THREE.Group(),head=new THREE.Group(),tree=this.trees[i];this.root.add(root);root.add(head);head.position.set(0,.13,.12);
       const part=(parent,material,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;};
       part(root,dark,0,.08,0,.16,.19,.27);part(root,cream,0,.035,.12,.13,.13,.17);part(head,dark,0,.06,.03,.14,.14,.14);
       for(const side of [-1,1])part(head,black,side*.115,.085,.1,.018,.022,.018);

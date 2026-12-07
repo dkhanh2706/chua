@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 import {addNightLight} from './night-lights.mjs';
 import {buildMausoleum,buildFlagSquare,flagTexture} from './mausoleum.mjs';
-import {buildStoneCourt} from './stone-court.mjs';
+import {buildStoneCourt,pixels} from './stone-court.mjs';
 import {buildOnePillarPagoda} from './one-pillar-pagoda.mjs';
 import {waterWaveGLSL,sampleWaterWaves} from './water-waves.mjs';
 import {buildYacht,buildDocks} from './yacht.mjs';
-import {buildBridge,buildPath,buildGrassland} from './island2.mjs';
+import {buildPath} from './island2.mjs';
+import {buildBridge} from './golden-bridge.mjs';
 
 // Use the same shoreline for displacement, breaking waves and the waterline.
 const shorelineGLSL=()=>`
@@ -33,10 +34,11 @@ function grid(rows,columns,point){
 }
 
 export class Seaside{
-  constructor(parent,night={value:0}){
+  constructor(parent,night={value:0},{lowPoly=false}={}){
+    this.lowPoly=lowPoly;
     this.layout=window.COAST;this.shore=window.coastShoreZ;this.height=window.coastHeight;this.progress=window.coastProgress;
     this.root=new THREE.Group();this.root.name='open-sea-and-sloping-beach';parent.add(this.root);
-    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);this.pagoda=buildOnePillarPagoda(this.root);this.bridge=buildBridge();this.court=buildStoneCourt(flagTexture());this.root.add(this.bridge,this.court,buildPath(),buildGrassland());
+    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);this.pagoda=buildOnePillarPagoda(this.root);this.bridge=buildBridge();this.court=buildStoneCourt(flagTexture());this.root.add(this.bridge,this.court,buildPath());
   }
   buildBeach(){
     const c=this.layout,geometry=grid(260,240,(v,u)=>{
@@ -82,7 +84,7 @@ export class Seaside{
   buildSea(){
     const c=this.layout;
     // Dense near the island, broad enough to merge with the sky in every direction.
-    const geometry=grid(200,200,(v,u)=>{
+    const geometry=grid(...(this.lowPoly?[130,130]:[200,200]),(v,u)=>{
       const a=u*2-1,b=v*2-1;
       return[Math.sign(a)*Math.pow(Math.abs(a),2.2)*2400,c.waterY,-17+Math.sign(b)*Math.pow(Math.abs(b),2.2)*2400];
     });
@@ -206,7 +208,9 @@ export class Seaside{
     root.rotation.set(-Math.atan((wave.dx*s+wave.dz*c)*fade),angle,Math.atan((wave.dx*c-wave.dz*s)*fade),'YXZ');
   }
   buildIsland(){
-    const grass=new THREE.Color('#79ac5c'),dry=new THREE.Color('#e9d6a7'),wet=new THREE.Color('#b4b397');
+    const grass=new THREE.Color('#5c8f45'),dry=new THREE.Color('#e9d6a7'),wet=new THREE.Color('#b4b397');
+    const random=seededRandom(52),wave=(x,y,a,b,c)=>Math.sin((x*a+y*b)/128*Math.PI*2+c);
+    const turf=pixels(128,128,(x,y)=>{const patch=wave(x,y,1,2,0)+wave(x,y,-3,1,2)+wave(x,y,2,-5,4)*.6,v=205+patch*7+(random()-.5)*38;return[v+patch*3,v,v-8];});
     this.islands=window.ISLANDS.map((island,n)=>{
       const radius=island.shore+9;
       const geometry=grid(80,128,(v,u)=>{
@@ -226,7 +230,10 @@ export class Seaside{
         const pond=window.PAGODA,index=geometry.index.array,inside=i=>Math.max(Math.abs(p.getX(i)-pond.x),Math.abs(p.getZ(i)-pond.z))<pond.pond+.2;
         geometry.setIndex([...index].filter((_,i)=>{const t=i-i%3;return!(inside(index[t])||inside(index[t+1])||inside(index[t+2]));}));
       }
-      const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+      const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+      // Mottled turf, mapped flat from above.
+      if(n){material.map=turf;for(let i=0;i<p.count;i++)geometry.attributes.uv.setXY(i,p.getX(i)/9,p.getZ(i)/9);}
+      const mesh=new THREE.Mesh(geometry,material);
       mesh.name=n?'third-island':'second-island';mesh.receiveShadow=true;this.root.add(mesh);return mesh;
     });
     this.island=this.islands[0];

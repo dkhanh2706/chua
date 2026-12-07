@@ -111,17 +111,15 @@ function buildShrine(stairEnd,bankY){
     instances(root,ball,m,rows,false);
   });
 
-  // Whitewashed stair from the bank up to the shrine.
-  const start=-2.1,run=start-stairEnd,count=16,width=1.15;
-  instances(root,box,paint('#a39d8d'),Array.from({length:count},(_,i)=>{const y=F-(F-bankY)*(i+.5)/count,bottom=Math.max(-.6,2.1-i*.75);return[start-run*(i+.5)/count,(y+bottom)/2,0,run/count+.01,y-bottom,width];}));
+  // Slim stone stair rising from a small landing on the bank; the gate at its foot stays shut.
+  const start=-2.1,foot=-5.2,count=13,width=1.1,run=(start-foot)/count,step=(F-bankY)/count,stone=paint('#d8d2c2'),pitch=Math.atan2(F-bankY,start-foot);
+  instances(root,box,stone,[...Array.from({length:count},(_,i)=>[foot+run*(i+.5),bankY+step*(i+1)-.05,0,run+.07,.1,width]),[(foot+stairEnd)/2,bankY/2-.3,0,foot-stairEnd,bankY+.6,width+.5],...[-.4,.4].map(z=>[-3.45,.65,z,.16,2.5,.16])]);
   for(const s of [-1,1]){
-    const shape=new THREE.Shape([[start,F+.42],[stairEnd,bankY+.45],[stairEnd,-.6],[start-1.7,-.6],[start-1.3,.7],[start-.6,1.5],[start,2.1]].map(p=>new THREE.Vector2(...p)));
-    const geometry=new THREE.ExtrudeGeometry(shape,{depth:.16,bevelEnabled:false}),uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*.5,Math.min(.98,Math.max(.02,(uv.getY(i)+.6)*.25)));
-    add(geometry,white,0,0,s*(width/2+.08)-.08);
+    const z=s*(width/2+.05),slab=add(box,stone,(start+foot)/2,(F+bankY)/2-.06,z);slab.scale.set(Math.hypot(start-foot,F-bankY)+.1,.26,.1);slab.rotation.z=pitch;
+    const hand=add(box,wood,(start+foot)/2,(F+bankY)/2+.56,z);hand.scale.set(Math.hypot(start-foot,F-bankY),.07,.08);hand.rotation.z=pitch;
+    instances(root,box,wood,Array.from({length:8},(_,i)=>{const t=i/7;return[foot+(start-foot)*t,bankY+(F-bankY)*t+.28,z,i%7?.04:.1,i%7?.56:.8,i%7?.04:.1];}));
+    add(new THREE.SphereGeometry(.09,10,8),gold,foot,bankY+.74,z);
   }
-  instances(root,box,paint('#4a3529'),[[stairEnd+.1,bankY+.4,0,.07,.8,width]]);
-  // Ferns and moss along the foot of the stair.
-  instances(root,new THREE.IcosahedronGeometry(1,0),paint('#5d8f35'),Array.from({length:70},()=>{const s=random()<.5?-1:1,r=.08+random()*.13;return[start-1.5-random()*(run-1.6),.02+random()**2*.45,s*(width/2+.2+random()*.3),r*1.5,r,r*1.4,random()*3];}));
   return root;
 }
 
@@ -137,12 +135,18 @@ export function buildOnePillarPagoda(parent){
   hole.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));hole.setIndex([...hole.index.array].filter((_,i)=>i<12||i>=18));hole.clearGroups();
   const well=new THREE.Mesh(hole,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.BackSide}));well.position.y=water-depth/2;root.add(well);
   const surface=new THREE.Mesh(new THREE.PlaneGeometry(pond*2,pond*2),paint('#5d6f25',{transparent:true,opacity:.55,roughness:.18,depthWrite:false}));surface.rotation.x=-Math.PI/2;surface.position.y=water;surface.receiveShadow=true;root.add(surface);
-  // Stone lip, paved bank and the white balustrade, open at the stair.
+  // Stone lip, paved bank and the white balustrade, with a closed timber gate at the stair.
   const ring=(inner,outer,y,h,color)=>{const w=outer-inner,m=(inner+outer)/2;instances(root,box,paint(color),[[0,y,-m,outer*2,h,w],[0,y,m,outer*2,h,w],[-m,y,0,w,h,inner*2],[m,y,0,w,h,inner*2]]);};
-  ring(pond-.25,pond+.5,-.4,.9,'#cfc9ba');ring(pond+.5,bank,-.16,.4,'#c98f78');
+  ring(pond-.25,pond+.5,-.4,.9,'#cfc9ba');ring(pond+.5,bank,-.16,.4,'#a9a590');
   const r=pond+.2,n=10,side=(ax,az,bx,bz)=>Array.from({length:n},(_,i)=>[ax+(bx-ax)*i/n,az+(bz-az)*i/n]);
   const gate=.95*scale*.75;
   balustrade(root,[[-r,-gate],...Array.from({length:4},(_,i)=>[-r,-gate-(r-gate)*(i+1)/5]),...side(-r,-r,r,-r),...side(r,-r,r,r),...side(r,r,-r,r),...Array.from({length:5},(_,i)=>[-r,r-(r-gate)*i/5]),[-r,gate]],.04);
+  const leaf=paint('#7c2f22'),knob=paint('#d8ab45',{metalness:.35,roughness:.4});
+  for(const s of [-1,1]){
+    const w=gate-.2,z=s*(w/2+.02);
+    instances(root,box,leaf,[...[.2,.72,1.2].map(y=>[-r,y,z,.1,.1,w]),...Array.from({length:6},(_,i)=>[-r,.7,s*(.07+i*(w-.1)/5),.07,1.1,.07])]);
+    instances(root,new THREE.SphereGeometry(1,10,8),knob,[[-r-.08,.78,s*.14,.07,.07,.07]]);
+  }
   // Lotus gathers in the corners, leaving open water for the reflection.
   const pads=[],blooms=[];
   for(let i=0;i<46;i++){
