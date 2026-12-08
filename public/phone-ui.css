@@ -143,19 +143,65 @@
   body.playing.settings-open .joystick,body.playing.settings-open #location-hint,body.playing.settings-open .yard-tools,body.playing.chat-open #location-hint,body.playing.chat-open .yard-tools{visibility:hidden;pointer-events:none}
   body.playing:has(#canvas[data-watching-fireworks="true"]) #location-hint{top:calc(66px + env(safe-area-inset-top,0px));bottom:auto;left:12px;right:12px;font-size:12px}
 }
-@media(orientation:landscape) and (max-width:950px) and (pointer:coarse){
-  body.playing .controls{left:auto;right:calc(12px + env(safe-area-inset-right,0px));width:min(380px,calc(100% - 160px))}
-  body.playing .joystick{bottom:calc(16px + env(safe-area-inset-bottom,0px));width:88px;height:88px}
-  body.playing .player-supplies{top:calc(62px + env(safe-area-inset-top,0px));right:auto}
-  body.playing .yard-tools{right:calc(128px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(240px,calc(100% - 260px))}
-  body.playing .settings-toggle,body.playing.settings-open .settings-toggle{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
-  body.playing #location-hint,body.playing #toast{top:calc(114px + env(safe-area-inset-top,0px))}
-  body.playing.settings-open .camera-controls{left:auto;right:12px;bottom:calc(144px + env(safe-area-inset-bottom,0px));width:min(452px,calc(100% - 116px));grid-template-columns:repeat(6,minmax(0,1fr));padding:6px}
-  body.playing.settings-open .camera-controls button:nth-child(-n+3){grid-column:span 2;height:44px;flex-direction:row}
-  body.playing.settings-open .camera-controls button:nth-last-child(-n+3){grid-column:span 2}
-  body.playing.settings-open #share-link{left:auto;right:244px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:104px}
-  body.playing.settings-open #help{right:128px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:104px}
-  body.playing.settings-open .time-of-day{left:auto;right:360px;bottom:calc(88px + env(safe-area-inset-bottom,0px));width:104px}
+
+/* Sideways phones: one small dark-glass style, kept to the corners. Round tools look 38px but touch at 44px. */
+@media(orientation:landscape) and (max-height:550px) and (pointer:coarse){
+  body.playing{--glass:#22301ea8;--cream:#f7f3e2;--on:#7d9660;--left:max(10px,env(safe-area-inset-left,0px) - 10px);--right:max(10px,env(safe-area-inset-right,0px) - 10px);--top:calc(6px + env(safe-area-inset-top,0px));--bottom:max(10px,env(safe-area-inset-bottom,0px));--under:calc(54px + env(safe-area-inset-top,0px))}
+  body.playing .topbar,body.playing.night-scene .topbar{background:none;pointer-events:none}
+  body.playing .topbar button{pointer-events:auto}
+  body.playing .brand{display:none}
+
+  body.playing .player-supplies{top:var(--top);left:var(--left);right:auto;gap:0;height:44px;border:solid transparent;border-width:3px 0;border-radius:22px;background:var(--glass) padding-box}
+  body.playing .player-supplies .blessing-panel,body.playing .player-supplies .incense-inventory,body.playing .player-supplies .stungun-toggle{justify-content:center;gap:6px;min-width:52px;height:44px;min-height:44px;margin:-3px 0;padding:0 11px;border:0;border-radius:0;background:none;color:var(--cream);font-size:14px}
+  body.playing .blessing-panel>span{font-size:15px;color:#f0d27a}
+  body.playing .player-supplies svg{display:block}
+  body.playing .blessing-panel .blessing-short,body.playing #stungun-label{display:none}
+  body.playing .player-supplies .incense-inventory>span:nth-child(2){margin:0;font-size:0}
+  body.playing .blessing-panel strong,body.playing .player-supplies .incense-inventory strong{margin:0;font:600 14px var(--sans);color:var(--cream)}
+  body.playing .player-supplies .incense-inventory>span:nth-child(3){display:none}
+  body.playing .player-supplies .stungun-toggle[aria-pressed=true]{color:#ffd95e}
+
+  body.playing #sound,body.playing .chat-toggle,body.playing .game-heading .text-button,body.playing .settings-toggle,body.playing.settings-open .settings-toggle{top:var(--top);bottom:auto;width:44px;min-width:44px;height:44px;padding:0;border:3px solid transparent;border-radius:50%;background:var(--glass) padding-box;color:var(--cream);box-shadow:none}
+  body.playing .game-heading .text-button{right:var(--right)}
+  body.playing .chat-toggle{right:calc(var(--right) + 44px)}
+  body.playing #sound{right:calc(var(--right) + 88px)}
+  body.playing .settings-toggle,body.playing.settings-open .settings-toggle{right:calc(var(--right) + 132px);font-size:17px}
+  body.playing.settings-open .settings-toggle{background:var(--on) padding-box}
+  body.playing .settings-label{display:none}
+  body.playing .chat-toggle svg,body.playing .leave-icon{width:18px;height:18px}
+
+  body.playing .joystick{left:calc(var(--left) + 12px);bottom:calc(var(--bottom) + 6px);width:96px;height:96px;border-color:#f7f3e259;background:#22301e4d}
+  body.playing .joystick-thumb{width:40px;height:40px;background:#f7f3e2a6}
+  body.playing .joystick-cross{display:none}
+  body.playing.chat-open .joystick{visibility:hidden;pointer-events:none}
+  body.playing #chat-panel{left:var(--left);width:300px;border:0;background:#22301ee6;color:var(--cream)}
+  body.playing #chat-panel :is(.chat-heading,.chat-heading button,.chat-note,#chat-empty,.chat-input-label){color:var(--cream)}
+  body.playing .chat-message,body.playing .chat-compose input{color:#2f3d25}
+  body.playing #chat-form{border-color:#f7f3e233}
+  body.playing .controls,body.playing:has(#canvas[data-watching-fireworks="true"]) .controls{left:auto;right:var(--right);bottom:var(--bottom);width:auto;padding:0;border:0;background:none;box-shadow:none;transform:none}
+  body.playing .actions{display:flex;gap:6px;width:auto}
+  body.playing .action-button{flex:none;flex-direction:column;justify-content:center;gap:1px;width:72px;height:48px;min-height:48px;padding:2px;border:0;border-radius:14px;background:var(--glass);color:var(--cream);font-size:11px;line-height:1.4;white-space:nowrap;box-shadow:none}
+  body.playing .action-button .action-symbol{width:20px;height:20px;color:inherit}
+  body.playing .action-button:disabled{background:#22301e70;color:#f7f3e2b3}
+
+  body.playing .yard-tools{top:auto;right:var(--right);bottom:calc(var(--bottom) + 54px);width:auto;max-width:232px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:0;border:0;background:none;box-shadow:none}
+  body.playing .yard-tools[hidden]{display:none}
+  body.playing .yard-tools button,body.playing .yard-tools #broom-hit,body.playing .yard-tools button#salute{flex:0 0 auto;min-width:84px;min-height:44px;padding:0 14px;border:3px solid transparent;border-radius:22px;background:#5d7546e6 padding-box;color:#fff;font-size:13px;font-weight:600;box-shadow:none}
+  body.playing .yard-tools button:disabled{background:var(--glass) padding-box;color:#f7f3e2b3}
+
+  body.playing #location-hint,body.playing:has(#canvas[data-watching-fireworks="true"]) #location-hint{top:var(--under);left:50%;right:auto;width:max-content;max-width:min(360px,calc(100% - 24px));transform:translateX(-50%)}
+  body.playing #location-hint,body.playing #toast{padding:5px 12px;border:0;border-radius:14px;background:#22301ecc;color:var(--cream);box-shadow:none}
+  body.playing #toast{top:var(--under)}
+
+  body.playing.settings-open .camera-controls{top:var(--under);bottom:auto;left:auto;right:var(--right);width:300px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0;border:0;background:none;box-shadow:none}
+  body.playing.settings-open .camera-controls>span{display:none}
+  body.playing.settings-open .camera-controls button:nth-child(n){grid-column:auto;flex-direction:row;justify-content:center;gap:5px}
+  body.playing.settings-open .camera-controls button:nth-child(n),body.playing.settings-open .time-of-day,body.playing.settings-open #share-link,body.playing.settings-open #help{height:44px;min-height:44px;padding:0 4px;border:0;border-radius:12px;background:#22301ecc;color:var(--cream);font-size:12px;box-shadow:none}
+  body.playing.settings-open .camera-controls button[aria-pressed=true]:nth-child(n){background:#5d7546}
+  body.playing.settings-open .time-of-day,body.playing.settings-open #share-link,body.playing.settings-open #help{position:fixed;top:calc(var(--under) + 96px);bottom:auto;left:auto;width:97px}
+  body.playing.settings-open .time-of-day{right:calc(var(--right) + 202px)}
+  body.playing.settings-open #share-link{right:calc(var(--right) + 101px)}
+  body.playing.settings-open #help{right:var(--right)}
 }
 
 /* Choose an appearance first; enter the name in a separate, focused step. */
