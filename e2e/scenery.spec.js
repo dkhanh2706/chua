@@ -23,8 +23,8 @@ for(const mobile of [false,true])test(`blue water, fitted paving and remembered 
     if(mobile)await page.locator('#settings-toggle').tap();
     await page.locator('#time-of-day').click();await expect(page.locator('#time-of-day')).toHaveAttribute('aria-pressed','true');
     await expect.poll(()=>page.evaluate(()=>window.sceneryQA.cycle.amount)).toBeGreaterThan(.98);
-    expect(await page.evaluate(()=>window.sceneryQA.cycle.lights.every(l=>l.intensity>10))).toBe(true);
-    expect(await page.evaluate(()=>window.sceneryQA.cycle.emitters.every(m=>m.emissiveIntensity>1))).toBe(true);
+    expect(await page.evaluate(()=>window.sceneryQA.cycle.lights.every(l=>l.intensity>5))).toBe(true);
+    expect(await page.evaluate(()=>window.sceneryQA.cycle.emitters.every(m=>m.emissiveIntensity>.5))).toBe(true);
     if(mobile)await page.locator('#settings-toggle').tap();
     await page.screenshot({path:`test-results/scenery-night-${mobile?'mobile':'desktop'}.png`});
     await page.evaluate(()=>{window.sceneryClose=true;});

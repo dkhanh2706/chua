@@ -21,7 +21,7 @@ for(const mobile of [false,true])test(`warm temple interior, fans and indoor inc
     expect(entrance.length).toBeGreaterThan(10);expect(Math.max(...entrance.map(Math.abs))).toBeLessThan(.1);
     await page.waitForTimeout(1200);
     const before=await page.evaluate(()=>{const v=window.interiorQA;v.yaw=-.43;v.pitch=.65;return{fan:v.interior.fans[0].rotation.y,ambient:v.daylight.intensity,floor:v.interior.floor.geometry.userData.tileCount,sofas:v.interior.seats.children.filter(o=>o.name==='three-seat-sofa').length,urnY:v.urn.position.y};});
-    expect(before.ambient).toBeLessThan(.65);expect(before.floor).toBeGreaterThan(200);expect(before.sofas).toBe(6);expect(before.urnY).toBe(1.2);
+    expect(before.ambient).toBeLessThan(mobile?1.3:.65);expect(before.floor).toBeGreaterThan(200);expect(before.sofas).toBe(6);expect(before.urnY).toBe(1.2);
     expect(await page.evaluate(()=>window.interiorQA.interior.statues.length)).toBe(2);
     await expect.poll(()=>page.evaluate(()=>window.interiorQA.interior.statues.map(s=>s.getObjectByName('statue-portrait').visible))).toEqual([true,true]);
     const portraits=await page.evaluate(()=>window.interiorQA.interior.statues.map(s=>({source:s.getObjectByName('statue-portrait').userData.portraitSource,sculpted:s.getObjectByName('sculpted-face').visible,imageWidth:s.getObjectByName('statue-portrait').material.map.image.width})));

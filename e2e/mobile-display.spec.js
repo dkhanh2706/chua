@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {inspectPlayer}=require('./helpers/incense');
 
-for(const size of [{width:568,height:320},{width:844,height:390}])test(`landscape phone keeps controls separate and the shop readable at ${size.width}x${size.height}`,async({browser})=>{
+for(const size of [{width:568,height:320},{width:844,height:390},{width:956,height:440}])test(`landscape phone keeps controls separate and the shop readable at ${size.width}x${size.height}`,async({browser})=>{
   test.setTimeout(45000);
   const context=await browser.newContext({viewport:size,isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -19,12 +19,12 @@ for(const size of [{width:568,height:320},{width:844,height:390}])test(`landscap
   try{
     await page.goto('/');await page.locator('#next-button').click();await page.locator('#name').fill('Man hinh');await page.locator('#join-button').tap();
     await inspectPlayer(page);
-    const main=['#sit','#bow','#incense','#joystick','#settings-toggle','#sound','#chat-toggle','#leave'];
-    await checkLayout([...main,'.blessing-panel','#incense-guide']);await expect(page.locator('#location-hint')).toBeHidden();
+    const main=['#sit','#bow','#joystick','#settings-toggle','#sound','#chat-toggle','#leave'];
+    await checkLayout([...main,'.blessing-panel','#incense-guide']);await expect(page.locator('#location-hint')).toBeHidden();await expect(page.locator('#incense')).toBeHidden();
     await page.screenshot({path:`test-results/landscape-clean-${size.width}.png`});
     await page.locator('#settings-toggle').tap();await expect(page.locator('.player-supplies')).toBeHidden();
     await expect(page.locator('#toast')).toBeHidden();
-    await checkLayout(['#sit','#bow','#incense','#settings-toggle','#camera-overhead','#camera-panorama','#camera-follow','#camera-in','#camera-out','#camera-reset','#time-of-day','#share-link','#help','#sound','#chat-toggle','#leave']);
+    await checkLayout(['#sit','#bow','#settings-toggle','#camera-overhead','#camera-panorama','#camera-follow','#camera-in','#camera-out','#camera-reset','#time-of-day','#share-link','#help','#sound','#chat-toggle','#leave']);
     await page.screenshot({path:`test-results/landscape-settings-${size.width}.png`});
     await page.locator('#help').tap();await expect(page.locator('#help-dialog')).toBeVisible();await expect(page.locator('#settings-toggle')).toHaveAttribute('aria-expanded','false');await page.keyboard.press('Escape');
     await page.locator('#incense-guide').tap();await expect(page.locator('#incense-shop-dialog')).toBeVisible({timeout:15000});
@@ -37,6 +37,10 @@ for(const size of [{width:568,height:320},{width:844,height:390}])test(`landscap
     await page.screenshot({path:`test-results/landscape-shop-${size.width}.png`});
     const quality=await page.evaluate(()=>{const v=window.incenseQA.view;return{quality:v.quality,fps:v.targetFPS,antialias:v.renderer.getContext().getContextAttributes().antialias,shadows:v.renderer.shadowMap.enabled};});
     expect(quality).toEqual({quality:'high',fps:60,antialias:true,shadows:true});
+    await page.locator('[data-close="incense-shop-dialog"]').tap();
+    await page.evaluate(()=>{const {me}=window.incenseQA;me.x=window.URN.x;me.y=window.URN.y+60;});
+    await expect(page.locator('#incense')).toBeVisible();await checkLayout([...main,'#incense']);
+    await page.screenshot({path:`test-results/landscape-urn-${size.width}.png`});
     expect(errors).toEqual([]);
   }finally{await context.close();}
 });

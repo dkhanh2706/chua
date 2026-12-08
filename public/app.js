@@ -435,7 +435,7 @@ import {findWalkingRoute} from './navigation.mjs';
         if(now-uiTimer>150){
           uiTimer=now;
           const near=Math.hypot(me.x-URN.x,me.y-URN.y)<=80,ownIncense=[...items.values()].filter(i=>i.owner===myId).length;
-          $('incense').disabled=!(me.incenseSticks>0)||!near||!!me.sofaSeatId||incensePending||now<localBowUntil||ownIncense>=3||items.size>=12;
+          $('incense').dataset.near=String(near);$('incense').disabled=!(me.incenseSticks>0)||!near||!!me.sofaSeatId||incensePending||now<localBowUntil||ownIncense>=3||items.size>=12;
           $('sit').disabled=now<localBowUntil||sofaPending||!!me.onBoat;$('bow').disabled=now<localBowUntil||!!me.sofaSeatId||!!me.onBoat;
           $('incense').title=!(me.incenseSticks>0)?'Quét lá tích phước rồi mua nhang ở xe của Jerry':near?`Thắp một nén hương (F) · Còn ${me.incenseSticks} cây`:'Lại gần lư hương trong chính điện';
           const moveHint=view.mobile?'Kéo cần để di chuyển · Vuốt để nhìn quanh':'Kéo để xoay góc nhìn · WASD để đi · Chạm vào sân để bước đi';

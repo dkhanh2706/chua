@@ -179,12 +179,15 @@
   body.playing .chat-message,body.playing .chat-compose input{color:#2f3d25}
   body.playing #chat-form{border-color:#f7f3e233}
   body.playing .controls,body.playing:has(#canvas[data-watching-fireworks="true"]) .controls{left:auto;right:var(--right);bottom:var(--bottom);width:auto;padding:0;border:0;background:none;box-shadow:none;transform:none}
-  body.playing .actions{display:flex;gap:6px;width:auto}
-  body.playing .action-button{flex:none;flex-direction:column;justify-content:center;gap:1px;width:72px;height:48px;min-height:48px;padding:2px;border:0;border-radius:14px;background:var(--glass);color:var(--cream);font-size:11px;line-height:1.4;white-space:nowrap;box-shadow:none}
-  body.playing .action-button .action-symbol{width:20px;height:20px;color:inherit}
-  body.playing .action-button:disabled{background:#22301e70;color:#f7f3e2b3}
+  body.playing .actions{display:flex;gap:0;width:auto}
+  body.playing .action-button{flex:none;flex-direction:column;justify-content:center;gap:0;min-width:64px;height:44px;min-height:44px;padding:0 5px;border:3px solid transparent;border-radius:15px;background:var(--glass) padding-box;color:var(--cream);font-size:10px;line-height:1.4;white-space:nowrap;box-shadow:none}
+  body.playing .action-button .action-symbol{width:17px;height:17px;color:inherit}
+  body.playing .action-button:disabled{background:#22301e70 padding-box;color:#f7f3e2b3}
+  /* Leftmost, so sit and bow stay put when it appears beside the urn. */
+  body.playing #incense{order:-1}
+  body.playing #incense:not([data-near=true]){display:none}
 
-  body.playing .yard-tools{top:auto;right:var(--right);bottom:calc(var(--bottom) + 54px);width:auto;max-width:232px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:0;border:0;background:none;box-shadow:none}
+  body.playing .yard-tools{top:auto;right:var(--right);bottom:calc(var(--bottom) + 48px);width:auto;max-width:232px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:0;border:0;background:none;box-shadow:none}
   body.playing .yard-tools[hidden]{display:none}
   body.playing .yard-tools button,body.playing .yard-tools #broom-hit,body.playing .yard-tools button#salute{flex:0 0 auto;min-width:84px;min-height:44px;padding:0 14px;border:3px solid transparent;border-radius:22px;background:#5d7546e6 padding-box;color:#fff;font-size:13px;font-weight:600;box-shadow:none}
   body.playing .yard-tools button:disabled{background:var(--glass) padding-box;color:#f7f3e2b3}

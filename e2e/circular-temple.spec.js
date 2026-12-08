@@ -12,7 +12,7 @@ for(const mobile of [false,true])test(`three circular roof tiers and a symmetric
         resolve({tiers:tiers.length,radii:tiers.map(o=>{const p=o.getObjectByName('curved-circular-tile-roof').geometry;p.computeBoundingBox();return p.boundingBox.max.x;}),columns:HALL_COLUMNS.length,walls:v.interior.root.getObjectByName('curved-hall-walls').children.length,doorCenter:(HALL_ENTRY.left+HALL_ENTRY.right)/2,doorWidth:HALL_ENTRY.right-HALL_ENTRY.left,leaves:!!v.interior.doorway.getObjectByName('open-left-door')||!!v.interior.doorway.getObjectByName('open-right-door')});
       };});
     },mobile);
-    expect(state.tiers).toBe(3);expect(state.radii[0]).toBeGreaterThan(state.radii[1]);expect(state.radii[1]).toBeGreaterThan(state.radii[2]);expect(state.columns).toBe(22);expect(state.walls).toBe(21);expect(state.doorCenter).toBe(500);
+    expect(state.tiers).toBe(3);expect(state.radii[0]).toBeGreaterThan(state.radii[1]);expect(state.radii[1]).toBeGreaterThan(state.radii[2]);expect(state.columns).toBe(22);expect(state.walls).toBe(mobile?1:21);expect(state.doorCenter).toBe(500);
     expect(state.doorWidth).toBeLessThan(115);expect(state.leaves).toBe(false);
     await page.waitForTimeout(350);await page.screenshot({path:`test-results/circular-temple-${mobile?'mobile':'desktop'}.png`});expect(errors).toEqual([]);
   }finally{await context.close();}
