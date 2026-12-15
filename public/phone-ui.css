@@ -207,6 +207,35 @@
   body.playing.settings-open #help{right:var(--right)}
 }
 
+/* Big sideways phones (iPhone 16 Pro Max ≈ 956×440): larger thumb targets, joystick touch zone wider than its ring. */
+@media(orientation:landscape) and (max-height:550px) and (pointer:coarse){
+  body.playing .joystick::before{content:'';position:absolute;inset:-26px;border-radius:50%}
+}
+@media(orientation:landscape) and (max-height:550px) and (min-height:360px) and (pointer:coarse){
+  body.playing{--under:calc(66px + env(safe-area-inset-top,0px))}
+  body.playing .player-supplies{height:52px;border-radius:26px}
+  body.playing .player-supplies .blessing-panel,body.playing .player-supplies .incense-inventory,body.playing .player-supplies .stungun-toggle{height:52px;min-height:52px;min-width:58px;padding:0 13px;font-size:16px}
+  body.playing .blessing-panel strong,body.playing .player-supplies .incense-inventory strong{font-size:16px}
+  body.playing #sound,body.playing .chat-toggle,body.playing .game-heading .text-button,body.playing .settings-toggle,body.playing.settings-open .settings-toggle{width:52px;min-width:52px;height:52px;font-size:20px}
+  body.playing .chat-toggle{right:calc(var(--right) + 56px)}
+  body.playing #sound{right:calc(var(--right) + 112px)}
+  body.playing .settings-toggle,body.playing.settings-open .settings-toggle{right:calc(var(--right) + 168px)}
+  body.playing .chat-toggle svg,body.playing .leave-icon{width:22px;height:22px}
+  body.playing .joystick{left:calc(var(--left) + 22px);bottom:calc(var(--bottom) + 14px);width:148px;height:148px}
+  body.playing .joystick-thumb{width:60px;height:60px}
+  body.playing .actions{gap:6px}
+  body.playing .action-button{min-width:88px;height:62px;min-height:62px;padding:0 8px;border-radius:18px;font-size:13px;gap:3px}
+  body.playing .action-button .action-symbol{width:24px;height:24px}
+  body.playing .yard-tools{bottom:calc(var(--bottom) + 70px);max-width:300px;gap:8px}
+  body.playing .yard-tools button,body.playing .yard-tools #broom-hit,body.playing .yard-tools button#salute{min-width:100px;min-height:54px;padding:0 18px;border-radius:27px;font-size:15px}
+  body.playing #location-hint,body.playing #toast{font-size:14px;padding:7px 14px}
+  body.playing.settings-open .camera-controls{width:342px;gap:6px}
+  body.playing.settings-open .camera-controls button:nth-child(n),body.playing.settings-open .time-of-day,body.playing.settings-open #share-link,body.playing.settings-open #help{height:52px;min-height:52px;font-size:14px}
+  body.playing.settings-open .time-of-day,body.playing.settings-open #share-link,body.playing.settings-open #help{top:calc(var(--under) + 116px);width:110px}
+  body.playing.settings-open .time-of-day{right:calc(var(--right) + 232px)}
+  body.playing.settings-open #share-link{right:calc(var(--right) + 116px)}
+}
+
 /* Choose an appearance first; enter the name in a separate, focused step. */
 .creator-code{max-width:520px;margin:0 0 22px}
 .creator-code label{font-size:13px}.creator-code input{font-size:16px}
@@ -257,14 +286,13 @@ body:has(#entry-dialog[open]){overflow:hidden}
 
 .yard-tools #salute,body.playing .yard-tools #salute{grid-column:1/-1;background:#b3261e;border-color:#b3261e;color:#ffe45c;font-weight:700}
 
-/* Ask phones to turn sideways while playing; :root.portrait-ok is the player's opt-out. */
+/* Phones must turn sideways to play; :root.portrait-ok is only set by e2e specs. */
 #rotate-prompt{display:none}
 @media(max-width:600px) and (orientation:portrait) and (pointer:coarse){
   :root:not(.portrait-ok) body.playing #rotate-prompt{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;background:#24331ff2;color:#f6f3e9;text-align:center}
 }
 #rotate-prompt strong{font-size:20px;line-height:1.4}
 #rotate-prompt p{max-width:280px;margin:0;font-size:14px;line-height:1.6}
-#rotate-prompt button{min-height:44px;padding:0 20px;border:1px solid #f6f3e980;border-radius:22px;background:transparent;color:inherit;font-size:13px}
 .rotate-phone{width:46px;height:78px;border:3px solid currentColor;border-radius:10px;animation:rotate-phone 2s ease-in-out infinite}
 @keyframes rotate-phone{0%,20%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
 @media(prefers-reduced-motion:reduce){.rotate-phone{animation:none;transform:rotate(-90deg)}}

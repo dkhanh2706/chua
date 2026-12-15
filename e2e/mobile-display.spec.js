@@ -45,12 +45,12 @@ for(const size of [{width:568,height:320},{width:844,height:390},{width:956,heig
   }finally{await context.close();}
 });
 
-test('portrait phone is asked to rotate, can opt out',async({browser})=>{
+test('portrait phone is blocked until rotated',async({browser})=>{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,storageState:{cookies:[],origins:[]}}),page=await context.newPage();
   try{
     await page.goto('/');await page.locator('#next-button').click();await page.locator('#name').fill('Xoay');await page.locator('#join-button').tap();
     await expect(page.locator('#rotate-prompt')).toBeVisible({timeout:15000});
     await page.setViewportSize({width:844,height:390});await expect(page.locator('#rotate-prompt')).toBeHidden();
-    await page.setViewportSize({width:390,height:844});await page.locator('#stay-portrait').tap();await expect(page.locator('#rotate-prompt')).toBeHidden();
+    await page.setViewportSize({width:440,height:956});await expect(page.locator('#rotate-prompt')).toBeVisible();await expect(page.locator('#rotate-prompt button')).toHaveCount(0);
   }finally{await context.close();}
 });

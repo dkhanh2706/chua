@@ -1,7 +1,7 @@
 const express = require('express');
 const http = require('node:http');
 const path = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, timingSafeEqual } = require('node:crypto');
 const { Server } = require('socket.io');
 const { validPosition,canWalkBetween,groundHeight,SOFA_SEATS,SOFA_REACH, URN, WORLD,WALK_BOUNDS,canSailBetween,nearestBerth,BERTHS,BOARD_RANGE,DOCK_RANGE,FLAGPOLE } = require('./public/world');
 const AvatarConfig = require('./public/avatar-config');
@@ -19,7 +19,24 @@ function createTemple(options = {}) {
   const messages = [];
   const leafPatches=new Map(LEAF_PATCHES.map(p=>[p.id,{...p,availableAt:0}]));
   const password = options.password ?? process.env.ROOM_PASSWORD;
+  const adminCode = options.adminCode ?? process.env.ADMIN_CODE ?? 'adminhdk';
   const now = options.now || Date.now;
+  const startedAt = now();
+  const visitHistory = [];
+  const MAX_HISTORY = 200;
+  const isValidAdminCode = input => {
+    if (typeof input !== 'string' || !adminCode) return false;
+    const a = Buffer.from(input);
+    const b = Buffer.from(adminCode);
+    return a.length === b.length && timingSafeEqual(a, b);
+  };
+  const adminSnapshot = () => ({
+    online: [...players.values()].map(p => ({ id: p.id, name: p.name, character: p.character, action: p.action, blessings: p.blessings, incenseSticks: p.incenseSticks, joinedAt: p.joinedAt })),
+    history: visitHistory.slice().reverse(),
+    capacity: ROOM_CAPACITY,
+    startedAt
+  });
+  const notifyAdmin = () => io.to('admin').emit('admin-state', adminSnapshot());
   const ttl = options.incenseTTL || 300000;
   let dirty = false;
   // One shared yacht. crew[0] steers; an empty yacht rests at a berth.
@@ -32,6 +49,7 @@ function createTemple(options = {}) {
   const publicPatch=p=>({id:p.id,x:p.x,y:p.y,tree:p.tree,readyIn:Math.max(0,p.availableAt-now())});
   app.disable('x-powered-by');
   app.get('/api/status', (_, res) => res.json({ online: players.size, capacity: ROOM_CAPACITY, passwordRequired: !!password }));
+  app.get('/admin', (_, res) => { res.setHeader('X-Robots-Tag', 'noindex'); res.sendFile(path.join(__dirname, 'public/admin.html')); });
   app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
   app.use('/picture', express.static(path.join(__dirname, 'picture'), { index: false, dotfiles: 'deny' }));
   app.use(express.static(path.join(__dirname, 'public')));
@@ -39,6 +57,13 @@ function createTemple(options = {}) {
   io.on('connection', socket => {
     let lastMove = 0;
     let lastChat = -Infinity;
+    socket.on('admin-auth', input => {
+      const code = typeof input === 'string' ? input : input?.code;
+      if (!isValidAdminCode(code)) return socket.emit('admin-error', 'bad-code');
+      socket.join('admin');
+      socket.emit('admin-state', adminSnapshot());
+    });
+    socket.on('admin-leave', () => { socket.leave('admin'); });
     socket.on('join', input => {
       if (players.has(socket.id)) return;
       if (!input || typeof input !== 'object' || typeof input.name !== 'string' || !Number.isInteger(input.character) || input.character < 0 || input.character > 1) return socket.emit('join-error', 'bad-input');
@@ -51,13 +76,17 @@ function createTemple(options = {}) {
       const code=AvatarConfig.characterCode(input.characterCode);
       if(code&&!AvatarConfig.specialCharacter(code))return socket.emit('join-error','bad-character-code');
       const avatar = AvatarConfig.withCharacterCode(AvatarConfig.normalize(input.avatar, input.character, input.color),code);
-      const p = { id: socket.id, name, character: avatar.gender === 'female' ? 1 : 0, color: avatar.colors.shirt, avatar, x: 450 + spawn * 25, y: 605, action: 'stand',sofaSeatId:null,onBoat:false, bowUntil: 0, spawn,hasBroom:false,hasStunGun:false,lastZap:-Infinity,blessings:0,incenseSticks:0,sweepUntil:0,lastHit:-Infinity,downUntil:-Infinity };
+      const joinedAt = now();
+      const p = { id: socket.id, name, character: avatar.gender === 'female' ? 1 : 0, color: avatar.colors.shirt, avatar, x: 450 + spawn * 25, y: 605, action: 'stand',sofaSeatId:null,onBoat:false, bowUntil: 0, spawn,hasBroom:false,hasStunGun:false,lastZap:-Infinity,blessings:0,incenseSticks:0,sweepUntil:0,lastHit:-Infinity,downUntil:-Infinity, joinedAt };
       players.set(socket.id, p);
+      visitHistory.push({ id: p.id, name: p.name, character: p.character, joinedAt, leftAt: null });
+      if (visitHistory.length > MAX_HISTORY) visitHistory.shift();
       socket.join('temple');
       socket.emit('joined', { boat:publicBoat(),id: p.id, players: [...players.values()].map(publicPlayer), incense: [...incense.values()].map(publicIncense),leaves:[...leafPatches.values()].map(publicPatch) });
       socket.to('temple').emit('player-joined', publicPlayer(p));
       socket.emit('chat-history',messages);
       io.emit('presence', { online: players.size, capacity: ROOM_CAPACITY });
+      notifyAdmin();
       dirty = true;
     });
     socket.on('chat-send', input => {
@@ -239,11 +268,15 @@ function createTemple(options = {}) {
     socket.on('disconnect', () => {
       const gone=players.get(socket.id);
       if (!players.delete(socket.id)) return;
+      for (let i = visitHistory.length - 1; i >= 0; i--) {
+        if (visitHistory[i].id === socket.id && visitHistory[i].leftAt === null) { visitHistory[i].leftAt = now(); break; }
+      }
       // The next passenger takes the helm; an abandoned yacht returns to the closest pier.
       if(gone.onBoat){leaveCrew(socket.id);io.to('temple').emit('boat-changed',{boat:publicBoat()});}
       io.to('temple').emit('player-left', { id: socket.id });
       if (!players.size){incense.clear();messages.length=0;for(const p of leafPatches.values())p.availableAt=0;moor(0);}
       io.emit('presence', { online: players.size, capacity: ROOM_CAPACITY });
+      notifyAdmin();
       dirty = true;
     });
   });
@@ -257,7 +290,7 @@ function createTemple(options = {}) {
     for (const [id, i] of incense) if (now() >= i.expiresAt) { incense.delete(id); io.to('temple').emit('incense-removed', { id }); }
   }, 1000);
   server.on('close', () => { clearInterval(stateTimer); clearInterval(incenseTimer);for(const timer of swingTimers)clearTimeout(timer); });
-  return { app, server, io, players, incense,leafPatches };
+  return { app, server, io, players, incense, leafPatches, visitHistory };
 }
 if (require.main === module) {
   const { server } = createTemple();
