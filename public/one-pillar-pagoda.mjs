@@ -1,3 +1,5 @@
+import {Details,lantern} from './ornaments.mjs';
+import {flowerBorder} from './groves.mjs';
 import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 import {paint,pixels,instances,balustrade,lampGlass} from './stone-court.mjs';
@@ -45,11 +47,11 @@ function buildShrine(stairEnd,bankY){
   rail(V(-H,0,-H),V(H,0,-H));rail(V(-H,0,H),V(H,0,H));rail(V(H,0,-H),V(H,0,H));rail(V(-H,0,-H),V(-H,0,-I));rail(V(-H,0,I),V(-H,0,H));
   // Rafters under the eaves.
   for(let i=-6;i<=6;i++)for(const s of [-1,1]){const u=i*.36;beam(V(u,4.4,s*1.6),V(u,4.04,s*2.65),.07);beam(V(s*1.6,4.4,u),V(s*2.65,4.04,u),.07);}
-  const frame=new THREE.InstancedMesh(box,paint('#57422f',shade('#57422f')),timber.length);
+  const frame=new THREE.InstancedMesh(box,paint('#713622',shade('#713622')),timber.length);
   timber.forEach((m,i)=>frame.setMatrixAt(i,m));frame.castShadow=frame.receiveShadow=true;frame.computeBoundingSphere();root.add(frame);
 
   // Shrine room with a lit golden altar facing the stair.
-  const wood=paint('#6a4130',shade('#6a4130')),gold=paint('#d8ab45',{metalness:.35,roughness:.4});
+  const wood=paint('#903924',shade('#903924')),gold=paint('#d8ab45',{metalness:.35,roughness:.4});
   instances(root,box,wood,[[1.1,3.75,0,.08,1.5,2.28],[0,3.75,-1.1,2.28,1.5,.08],[0,3.75,1.1,2.28,1.5,.08],[-1.1,3.75,-.85,.08,1.5,.55],[-1.1,3.75,.85,.08,1.5,.55],[-1.1,4.38,0,.08,.25,1.2]]);
   instances(root,box,gold,[[.55,3.3,0,.6,.6,1.3],[.8,4,0,.06,.8,.9]]);
   add(new THREE.SphereGeometry(.26,14,10),gold,.5,3.85,0);add(new THREE.SphereGeometry(.14,12,8),gold,.5,4.2,0);
@@ -63,7 +65,7 @@ function buildShrine(stairEnd,bankY){
   };
   const tiles=pixels(64,64,(x,y)=>{
     const row=y>>4,u=(x+(row%2)*8)%16-7.5,v=y%16,edge=v<2+u*u*.09,n=random()*24;
-    return edge?[74+n,52+n,38+n]:[146+n+v,103+n+v,72+n];
+    return edge?[83+n,39+n,26+n]:[182+n+v,81+n+v,47+n];
   });
   const top=paint('#ffffff',{map:tiles,side:THREE.DoubleSide}),under=paint('#5a4030',{side:THREE.DoubleSide,...shade('#5a4030')});
   const sheet=(alongX,sign,end)=>{
@@ -79,7 +81,7 @@ function buildShrine(stairEnd,bankY){
     tube(eave,.075,paint('#6d4c36'),48);
   };
   for(const sign of [-1,1]){sheet(true,sign,0);sheet(false,sign,G-.3);}
-  const mortar=paint('#77716a'),pale=paint('#efe8d6',shade('#efe8d6'));
+  const mortar=paint('#b58a55'),pale=paint('#efe8d6',shade('#efe8d6'));
   const curl=(p,dx,dz,size)=>tube([p,V(p.x+dx*.22*size,p.y+.2*size,p.z+dz*.22*size),V(p.x+dx*.3*size,p.y+.5*size,p.z+dz*.3*size),V(p.x+dx*.05*size,p.y+.68*size,p.z+dz*.05*size),V(p.x-dx*.1*size,p.y+.5*size,p.z-dz*.1*size)],.055*size,mortar,20);
   for(const sx of [-1,1])for(const sz of [-1,1]){
     tube(Array.from({length:9},(_,i)=>{const p=point(G+(E-G)*i/8,1,true);return V(p.x*sx,p.y+.06,p.z*sz);}),.09,mortar,24);
@@ -94,7 +96,7 @@ function buildShrine(stairEnd,bankY){
       const a=G*i/8,b=G*(i+1)/8,y0=slope(a),y1=slope(b),m=add(box,pale,sx*(a+b)/2,(y0+y1)/2-.06,sz*(G+.01));
       m.scale.set(Math.hypot(b-a,y1-y0)+.03,.2,.09);m.rotation.z=sx*Math.atan2(y1-y0,b-a);
     }
-    const flower=add(new THREE.TorusGeometry(.15,.05,6,16),paint('#b4573f'),0,slope(0)-.75,sz*(G-.24));flower.scale.set(1.5,1,1);
+    const flower=add(new THREE.TorusGeometry(.15,.05,6,16),paint('#efa93e'),0,slope(0)-.75,sz*(G-.24));flower.scale.set(1.5,1,1);
     // Dragons on the ridge face the moon disc.
     const y=slope(0)+.1;
     tube([V(0,y,sz*1.6),V(0,y+.3,sz*1.45),V(0,y+.1,sz*1.15),V(0,y+.3,sz*.85),V(0,y+.12,sz*.62),V(0,y+.42,sz*.42),V(0,y+.36,sz*.26)],.06,mortar,32);
@@ -103,11 +105,29 @@ function buildShrine(stairEnd,bankY){
   tube([V(0,slope(0)+.04,-G-.05),V(0,slope(0),0),V(0,slope(0)+.04,G+.05)],.12,mortar);
   const moon=add(new THREE.CylinderGeometry(.2,.2,.07,20),gold,0,slope(0)+.4,0);moon.rotation.z=Math.PI/2;
 
+  // Warm paper screens behind dark mullions, brass shoes on the timber posts.
+  const detail=new Details(root);
+  for(const y of [.35,.9,1.08,1.96]){
+    detail.post(y===.9?'#a59e87':'#dad2ba',0,y,0,.68,.095);
+  }
+  for(const s of [-1,1]){
+    for(const x of rim){
+      for(const y of [2.93,3.08,4.15])detail.box('#e9af4d',x,y,s*H,.26,.062,.26);
+    }
+    for(const y of [2.83,3.05,3.54,4.28])detail.box('#a83420',0,y,s*H,4.16,.095,.15);
+    for(const x of [-.68,0,.68]){
+      detail.box('#fdbc60',x,3.86,s*1.155,.54,.8,.05,0,'paper');
+      for(let j=-1;j<=1;j++)detail.box('#73271d',x+j*.13,3.86,s*1.19,.034,.8,.035);
+      for(const y of [3.54,3.69,4.09,4.25])detail.box('#63251d',x,y,s*1.2,.58,.04,.05);
+    }
+    for(const x of [-1.94,1.94])lantern(detail,x,4.16,s*2.38,.315,.12);
+  }
+  detail.finish();
   // Painted lanterns hang all round the eaves.
-  const ball=new THREE.SphereGeometry(1,10,8),colors=['#d8453a','#e8a13a','#e79ab0','#5f9a62'];
+  const ball=new THREE.SphereGeometry(1,10,8),colors=['#fa4026','#ffad42','#ff7752','#ffad42'];
   colors.forEach((color,c)=>{
     const m=paint(color,{emissive:color,emissiveIntensity:0});m.userData.nightEmission=.9;const rows=[];
-    for(let i=c;i<24;i+=4){const side=i>>>0,u=(side%6-2.5)*.82,face=Math.floor(side/6);const [x,z]=[[u,-2.45],[2.45,u],[-u,2.45],[-2.45,-u]][face];rows.push([x,4.02,z,.1,.11,.1]);}
+    for(let i=c;i<24;i+=4){const side=i>>>0,u=(side%6-2.5)*.82,face=Math.floor(side/6);const [x,z]=[[u,-2.45],[2.45,u],[-u,2.45],[-2.45,-u]][face];rows.push([x,4.02,z,.115,.155,.115]);}
     instances(root,ball,m,rows,false);
   });
 
@@ -130,11 +150,11 @@ export function buildOnePillarPagoda(parent){
   // A mirrored copy under translucent water is the reflection; the island and the sea are cut away inside the pond.
   const mirror=shrine.clone();mirror.name='pond-reflection';mirror.scale.y=-scale;mirror.traverse(o=>{o.castShadow=o.receiveShadow=false;});root.add(mirror);
   // Open-topped well behind the reflection: leafy green at the banks fading to sky.
-  const depth=16,hole=new THREE.BoxGeometry(pond*2,depth,pond*2),colors=[],leafy=new THREE.Color('#7d9a4c'),sky=new THREE.Color('#9cc3d0');
+  const depth=16,hole=new THREE.BoxGeometry(pond*2,depth,pond*2),colors=[],leafy=new THREE.Color('#328989'),sky=new THREE.Color('#65afca');
   for(let i=0;i<hole.attributes.position.count;i++){const c=hole.attributes.position.getY(i)>0?leafy:sky;colors.push(c.r,c.g,c.b);}
   hole.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));hole.setIndex([...hole.index.array].filter((_,i)=>i<12||i>=18));hole.clearGroups();
   const well=new THREE.Mesh(hole,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.BackSide}));well.position.y=water-depth/2;root.add(well);
-  const surface=new THREE.Mesh(new THREE.PlaneGeometry(pond*2,pond*2),paint('#5d6f25',{transparent:true,opacity:.55,roughness:.18,depthWrite:false}));surface.rotation.x=-Math.PI/2;surface.position.y=water;surface.receiveShadow=true;root.add(surface);
+  const surface=new THREE.Mesh(new THREE.PlaneGeometry(pond*2,pond*2),paint('#268c8b',{transparent:true,opacity:.43,roughness:.26,depthWrite:false,emissive:'#0d3936'}));surface.rotation.x=-Math.PI/2;surface.position.y=water;surface.receiveShadow=true;root.add(surface);
   // Stone lip, paved bank and the white balustrade, with a closed timber gate at the stair.
   const ring=(inner,outer,y,h,color)=>{const w=outer-inner,m=(inner+outer)/2;instances(root,box,paint(color),[[0,y,-m,outer*2,h,w],[0,y,m,outer*2,h,w],[-m,y,0,w,h,inner*2],[m,y,0,w,h,inner*2]]);};
   ring(pond-.25,pond+.5,-.4,.9,'#cfc9ba');ring(pond+.5,bank,-.16,.4,'#a9a590');
@@ -147,13 +167,27 @@ export function buildOnePillarPagoda(parent){
     instances(root,box,leaf,[...[.2,.72,1.2].map(y=>[-r,y,z,.1,.1,w]),...Array.from({length:6},(_,i)=>[-r,.7,s*(.07+i*(w-.1)/5),.07,1.1,.07])]);
     instances(root,new THREE.SphereGeometry(1,10,8),knob,[[-r-.08,.78,s*.14,.07,.07,.07]]);
   }
-  // Lotus gathers in the corners, leaving open water for the reflection.
-  const pads=[],blooms=[];
-  for(let i=0;i<46;i++){
-    const sx=i%2?1:-1,sz=i%4<2?1:-1,x=sx*(pond-1-random()**1.5*4.5),z=sz*(pond-1-random()**1.5*4.5),s=.4+random()*.4;
-    pads.push([x,water+.03+i*.0015,z,s,.02,s]);if(i%3===0)blooms.push([x,water+.28,z,.2,.26,.2]);
+  // Lotus groups leave the central axis open for the reflected pillar.
+  const pads=[],flowers=new Details(root);
+  for(let i=0;i<85;i++){
+    const sx=i%2?1:-1,sz=i%4<2?1:-1;
+    const x=sx*(pond-1-random()**1.5*6),z=sz*(pond-1-random()**1.5*7),s=.36+random()*.55;
+    pads.push([x,water+.04+i*.0018,z,s,.028,s,random()*6]);
+    if(i%3)continue;
+    const y=water+.5+random()*.42;
+    flowers.post('#4a8248',x,(water+y)/2,z,.027,y-water);
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3;
+      flowers.oval(j%2?'#fb8ead':'#ffd5cd',x+.21*Math.cos(a),y,z+.21*Math.sin(a),.16,.34,.12,[0,-a,-.66,'YXZ']);
+    }
+    flowers.oval('#ffbf40',x,y+.12,z,.16,.13,.16);
   }
-  instances(root,new THREE.CylinderGeometry(1,1,1,14),paint('#4d8a3d'),pads,false);instances(root,new THREE.ConeGeometry(1,1,8).rotateX(Math.PI),paint('#ee9dbb'),blooms,false);
+  for(const sign of [-1,1]){
+    flowerBorder(flowers,sign*8,-(pond+1.25),6,0,122+sign,['#f6be6a','#fff6cf']);
+    flowerBorder(flowers,sign*(pond+1.25),6,8,Math.PI/2,163+sign,['#f4aeaa','#f98288']);
+  }
+  flowers.finish();
+  instances(root,new THREE.CylinderGeometry(1,1,1,14,1,false,.2,5.99),paint('#539060'),pads,false);
   const lamp=[],stone=[];
   for(const x of [-bank+.6,bank-.6])for(const z of [-bank+.6,bank-.6]){stone.push([x,.5,z,.45,1,.45],[x,1.42,z,.8,.14,.8]);lamp.push([x,1.18,z,.36,.36,.36]);}
   instances(root,box,paint('#cfc9bb'),stone);instances(root,box,lampGlass(),lamp);

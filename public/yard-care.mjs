@@ -34,22 +34,23 @@ export class YardCare{
   }
   buildLights(){
     this.lights=[];
-    const metal=standard('#879394',{metalness:.65,roughness:.4}),dark=standard('#586162',{metalness:.45}),concrete=standard('#a9ab9c');
-    const lens=standard('#f5e6ba',{emissive:'#ffdea0',emissiveIntensity:0});lens.userData.nightEmission=2.4;
+    const wood=standard('#793529'),gold=standard('#e3ac53'),stone=standard('#aca899');
+    const lens=standard('#ffd589',{emissive:'#ffb24c',emissiveIntensity:0});lens.userData.nightEmission=2.4;
     for(const {x,z} of ENTRANCE_LIGHTS){
-      const pole=new THREE.Group();pole.name='vietnam-street-light';pole.position.set(x,0,z);pole.rotation.y=x>0?Math.PI:0;this.root.add(pole);this.lights.push(pole);
-      add(pole,new THREE.BoxGeometry(.8,.25,.8),concrete,0,.125,0);
-      add(pole,new THREE.CylinderGeometry(.3,.3,.08,16),metal,0,.29,0);
-      for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5])add(pole,new THREE.CylinderGeometry(.045,.045,.1,6),dark,Math.cos(a)*.23,.35,Math.sin(a)*.23);
-      add(pole,new THREE.CylinderGeometry(.09,.18,7.9,16),metal,0,4.3,0);
-      add(pole,new THREE.BoxGeometry(.17,.53,.045),dark,0,1.1,.17);
-      const curve=new THREE.CatmullRomCurve3([[0,8.15,0],[.08,8.62,0],[.6,8.94,0],[1.65,9.05,0]].map(p=>new THREE.Vector3(...p)));
-      add(pole,new THREE.TubeGeometry(curve,32,.085,10,false),metal);
-      const lamp=add(pole,new THREE.SphereGeometry(1,24,12),dark,2.02,9.02,0,.9,.16,.38);lamp.rotation.z=-.06;
-      add(pole,new THREE.BoxGeometry(1.3,.035,.5),lens,2.12,8.91,0);
-      addNightLight(pole,2.12,8.6,0,108,24);
-      addLightPool(pole,2.12,.026,0,7,.85);
-      for(let i=0;i<5;i++)add(pole,new THREE.BoxGeometry(.055,.07,.48),metal,1.55+i*.2,9.15,0);
+      const pole=new THREE.Group();pole.name='stone-court-lantern';pole.position.set(x,0,z);
+      this.root.add(pole);this.lights.push(pole);
+      const post=(top,bottom,h,y,m)=>add(pole,new THREE.CylinderGeometry(top,bottom,h,8),m,0,y,0);
+      post(.54,.69,.33,.17,stone);post(.34,.43,.51,.58,stone);post(.19,.24,2.35,1.93,wood);
+      for(const y of [.86,2.75,3.03])post(.28,.28,.1,y,gold);
+      post(.69,.31,.3,3.17,stone);post(.6,.52,1.12,3.87,lens);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        add(pole,new THREE.BoxGeometry(.065,1.2,.065),wood,.58*Math.cos(a),3.86,.58*Math.sin(a));
+      }
+      post(.85,.63,.13,4.46,gold);post(.36,.91,.36,4.66,standard('#255354'));
+      post(.07,.39,.26,4.95,wood);post(.04,.16,.36,5.2,gold);
+      addNightLight(pole,0,3.84,0,54,15);
+      addLightPool(pole,0,.026,0,7,.85);
     }
   }
   buildRacks(){

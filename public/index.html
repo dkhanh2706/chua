@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="/chat.css" />
     <link rel="stylesheet" href="/phone-ui.css" />
     <link rel="stylesheet" href="/incense-shop.css" />
+    <link rel="stylesheet" href="/scene-tools.css" />
     <script src="/socket.io/socket.io.js" defer></script>
     <script src="/incense-shop.js" defer></script>
     <script src="/world.js" defer></script>
@@ -88,7 +89,7 @@
           maxlength="32"
           autocomplete="off"
           spellcheck="false"
-          placeholder="Nhập mã nếu bạn có"
+          placeholder="Mã nhân vật (không bắt buộc)" aria-label="Mã nhân vật (không bắt buộc)"
           aria-describedby="character-code-hint"
         />
         <p id="character-code-hint" role="status">
@@ -387,6 +388,16 @@
         ☀ Ban ngày
       </button>
       <button
+        id="sunset" class="scene-tool" aria-pressed="false" title="Bật hoặc tắt hoàng hôn">
+        <svg viewBox="0 0 24 24"><path d="M2 17h20M6 21h12M6 14a6 6 0 0 1 12 0M12 2v3M3 6l2 2m16-2-2 2"/></svg>Hoàng hôn
+      </button>
+      <button id="rain" class="scene-tool" aria-pressed="false" title="Bật hoặc tắt mưa nhẹ">
+        <svg viewBox="0 0 24 24"><path d="M6 14a4.5 4.5 0 0 1 0-9 6 6 0 0 1 11 2 4 4 0 0 1 1 8M9 13l-2 5m6-3-2 5m6-3-2 5"/></svg>Mưa nhẹ
+      </button>
+      <button id="photo-mode" class="scene-tool" title="Chụp ảnh cùng bạn bè (P)">
+        <svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Chụp ảnh
+      </button>
+      <button
         id="people-toggle"
         class="people-toggle"
         aria-expanded="false"
@@ -462,7 +473,7 @@
         aria-expanded="false"
         aria-label="Tùy chọn: góc nhìn, mời bạn và hướng dẫn"
       >
-        <span aria-hidden="true">☷</span
+        <span aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h3m5 0h10M3 12h10m5 0h3M3 18h3m5 0h10"/><circle cx="8.5" cy="6" r="2.4"/><circle cx="15.5" cy="12" r="2.4"/><circle cx="8.5" cy="18" r="2.4"/></svg></span
         ><span class="settings-label">Tùy chọn</span>
       </button>
       <div
@@ -531,6 +542,15 @@
       <p id="shop-message" class="shop-message" role="status" aria-live="polite">Chọn gói nhang để mua.</p>
       <p class="shop-note">Mỗi lần cắm dùng 1 cây. Nhang và phước được giữ trong lượt ghé chùa này.</p>
     </dialog>
+    <p id="photo-hint" role="status">Kéo để xoay · Chụm để thu phóng · Chạm để chụp</p>
+    <dialog id="photo-preview" aria-label="Ảnh vừa chụp">
+      <img id="photo-image" alt="Ảnh cùng bạn bè trong Chùa Online" />
+      <div>
+        <button id="photo-exit">Về sân</button>
+        <button id="photo-retake">Chụp lại</button>
+        <a id="photo-save" download>Tải ảnh PNG</a>
+      </div>
+    </dialog>
     <dialog id="help-dialog">
       <button class="dialog-close" data-close="help-dialog" aria-label="Đóng">
         ×</button
@@ -543,8 +563,8 @@
       <dl>
         <dt>WASD / ↑ ↓ ← →</dt>
         <dd>
-          Đi theo hướng camera. Chạm vào sân để tự đi tới, hoặc kéo cần tròn bên
-          trái trên điện thoại. Ngón còn lại có thể vuốt để nhìn quanh.
+          Chạm vào sân để tự đi tới. Trên điện thoại, xoay ngang màn hình và kéo
+          cần tròn bên trái để đi. Dùng ngón còn lại để nhìn quanh hoặc bấm nút.
         </dd>
         <dt>Kéo · Cuộn · Chụm hai ngón</dt>
         <dd>
@@ -557,6 +577,17 @@
           thân khi đi, ngồi thiền và cúi lạy. Có thể đổi sang Toàn cảnh hoặc
           Theo chân. Nút tùy chọn bên phải mở các góc nhìn camera. Trên máy
           tính, V đổi góc nhìn, R đặt lại camera.
+        </dd>
+        <dt>Ánh sáng và thời tiết</dt>
+        <dd>
+          Mở Tùy chọn để ngắm hoàng hôn hoặc bật mưa nhẹ. Khi trời tối,
+          đom đóm sẽ sáng giữa vườn. Mỗi người có thể tự chọn khung cảnh.
+        </dd>
+        <dt>P · Chụp ảnh cùng bạn bè</dt>
+        <dd>
+          Đứng gần nhau và chọn Chụp ảnh để ẩn giao diện. Kéo để xoay, chụm
+          hai ngón hoặc cuộn để thu phóng. Chạm màn hình hoặc nhấn dấu cách để
+          chụp, rồi chọn Tải ảnh PNG, Chụp lại hoặc Về sân. Nhấn Esc để thoát.
         </dd>
         <dt>E · Ngồi thiền / Space · Cúi lạy</dt>
         <dd>
@@ -604,6 +635,13 @@
           chỗ: người lên đầu tiên cầm lái bằng WASD hoặc cần điều khiển, 5 người
           sau ngồi ghế khách. Ghé sát bến rồi bấm Lên bờ. Người lái rời thuyền
           thì khách kế tiếp cầm lái.
+        </dd>
+        <dt>Lăng Bác · Cầu Vàng · Chùa Một Cột</dt>
+        <dd>
+          Từ bến bên kia, đi thẳng đến quảng trường trước Lăng Bác. Đứng gần cột cờ
+          rồi bấm Nghiêm để chào cờ. Đi vòng qua lăng đến lối mở trên lan can.
+          Lên Cầu Vàng và chọn Toàn cảnh để ngắm hai bàn tay đá. Qua cầu,
+          men theo lối hoa đến hồ sen Chùa Một Cột.
         </dd>
         <dt>↗ · Mời bạn</dt>
         <dd>

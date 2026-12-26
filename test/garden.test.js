@@ -52,3 +52,18 @@ test('bird sound gets quieter farther away and pans with the viewing direction',
   assert.ok(near.gain>far.gain);assert.ok(near.pan>0);assert.ok(birdsong.spatial({x:-5,y:5,z:0},listener).pan<0);assert.ok(birdsong.spatial({x:5,y:5,z:0},{...listener,yaw:Math.PI}).pan<0);
   assert.ok(far.gain>0&&near.gain<=1);assert.ok(Math.abs(near.pan)<=1);
 });
+
+test('planting beds are solid and leave tap routes to every broom, leaf pile and the incense cart',async()=>{
+  const {GROVES,validPosition,WALK_BOUNDS}=require('../public/world');
+  const {LEAF_PATCHES,BROOM_RACKS}=require('../public/sweeping');
+  const {INCENSE_SHOP}=require('../public/incense-shop');
+  const {findWalkingRoute}=await import('../public/navigation.mjs');
+  for(const [x,z] of Object.values(GROVES).flat()){
+    assert.equal(validPosition(x*10+500,z*10+350),false,'tree at '+x+', '+z);
+  }
+  const shop={id:'cart',x:INCENSE_SHOP.approachX,y:INCENSE_SHOP.approachY};
+  for(const {id,x,y} of [...BROOM_RACKS,...LEAF_PATCHES,shop]){
+    assert.ok(validPosition(x,y),id);
+    assert.ok(findWalkingRoute(450,605,x,y,validPosition,WALK_BOUNDS),id);
+  }
+});

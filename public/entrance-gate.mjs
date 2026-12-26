@@ -40,7 +40,7 @@ export function buildEntranceGate(parent,{roof}){
   function mesh(parent,geometry,color,x,y,z){const m=new THREE.Mesh(geometry,material(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
   function box(parent,x,y,z,w,h,d,color){const m=mesh(parent,cube,color,x,y,z);m.scale.set(w,h,d);return m;}
   function beam(parent,a,b,width,color){const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);const m=box(parent,...start.add(end).multiplyScalar(.5).toArray(),width,delta.length(),width,color);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());return m;}
-  const stone='#e5d9bd',inset='#cfc0a0',base='#aaa58f',wood='#62432e',gold='#c7a565';
+  const stone='#e5d9bd',inset='#cfc0a0',base='#aaa58f',wood='#902e21',gold='#c7a565';
   // Pale masonry outlines all three passages, with the same walkable openings.
   const piers=new THREE.Group();piers.name='ivory-entrance-piers';root.add(piers);
   for(const x of [-ENTRANCE.outerPier,-ENTRANCE.innerPier,ENTRANCE.innerPier,ENTRANCE.outerPier]){
@@ -61,7 +61,7 @@ export function buildEntranceGate(parent,{roof}){
   }
   const roofs=new THREE.Group();roofs.name='entrance-roofs';root.add(roofs);
   function canopy(x,width,depth,baseHeight,height,columns){
-    const g=roof(roofs,x,0,width,depth,baseHeight,height,'#95614b');
+    const g=roof(roofs,x,0,width,depth,baseHeight,height,'#28696a');
     g.traverse(o=>{if(o.isLineSegments){o.material.color.set('#694e3b');o.material.opacity=.28;}});
     buildRoofFrame(g,{width,depth,base:baseHeight,height,columnTop:baseHeight,columns,plateWidth:width*.82});return g;
   }

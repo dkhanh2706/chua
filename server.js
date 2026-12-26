@@ -51,7 +51,6 @@ function createTemple(options = {}) {
   app.get('/api/status', (_, res) => res.json({ online: players.size, capacity: ROOM_CAPACITY, passwordRequired: !!password }));
   app.get('/admin', (_, res) => { res.setHeader('X-Robots-Tag', 'noindex'); res.sendFile(path.join(__dirname, 'public/admin.html')); });
   app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three/build')));
-  app.use('/picture', express.static(path.join(__dirname, 'picture'), { index: false, dotfiles: 'deny' }));
   app.use(express.static(path.join(__dirname, 'public')));
 
   io.on('connection', socket => {

@@ -1,6 +1,8 @@
+import {Details,lantern} from './ornaments.mjs';
+import {pixels} from './stone-court.mjs';
 import * as THREE from 'three';
 
-const TAU=Math.PI*2,wood='#783e2b',darkWood='#452e25',gold='#c49a53',teal='#365854';
+const TAU=Math.PI*2,wood='#b33922',darkWood='#52221d',gold='#edb755',teal='#11706a';
 const boxGeo=new THREE.BoxGeometry(1,1,1),up=new THREE.Vector3(0,1,0);
 function builder(root){
   const batches=new Map(),dummy=new THREE.Object3D();
@@ -38,7 +40,7 @@ function wallSector(radius,bottom,top,start,length){
 export function buildCircularHallShell(parent){
   const {HALL,HALL_COLUMNS}=window,r=HALL.radius/10,cz=(HALL.y-350)/10;
   const root=new THREE.Group();root.name='circular-hall-shell';root.position.z=cz;parent.add(root);
-  const decor=builder(root),wallMaterial=new THREE.MeshStandardMaterial({color:'#743b2d',roughness:.9,side:THREE.DoubleSide});
+  const decor=builder(root),wallMaterial=new THREE.MeshStandardMaterial({color:'#a73722',roughness:.9,side:THREE.DoubleSide});
   const walls=new THREE.Group();walls.name='curved-hall-walls';root.add(walls);
   for(let i=0;i<24;i++){
     if(i===0||i===1||i===23)continue;
@@ -56,6 +58,20 @@ export function buildCircularHallShell(parent){
     for(const y of [12.6,13.2,13.65])panel(0,y,r+.3,4.66,.12,.16,y===13.2?teal:gold);
     for(const x of [-1.6,-.8,0,.8,1.6])panel(x,13.2,r+.4,.25,.35,.18,wood);
   }
+  const screens=new Details(root);
+  for(let i=2;i<=22;i++){
+    const a=i*TAU/24;
+    const panel=(x,y,w,h,d,color,offset,finish)=>screens.box(color,Math.sin(a)*(r+offset)+Math.cos(a)*x,y,Math.cos(a)*(r+offset)-Math.sin(a)*x,w,h,d,a,finish);
+    panel(0,6.1,3.55,5.28,.05,'#e79549',.36,'paper');
+    for(let j=-4;j<=4;j++)panel(j*.39,6.1,.075,5.35,.09,darkWood,.43);
+    for(const y of [3.5,4,4.26,5.94,6.25,7.94,8.2,8.7])panel(0,y,3.66,.1,.12,darkWood,.44);
+    for(const y of [3.18,9.02,9.96])panel(0,y,4.62,.19,.28,wood,.41);
+    for(const x of [-2.27,2.27])panel(x,6.35,.23,10,.35,wood,.19);
+    // Timber wainscot on the inside of each bay.
+    for(const y of [1.74,3.85,8.8,10])panel(0,y,4.8,.14,.24,y===3.85?gold:darkWood,-.48);
+    for(const x of [-1.42,0,1.42])panel(x,6.3,.12,4.9,.17,darkWood,-.5);
+  }
+  screens.finish();
   const shaft=new THREE.CylinderGeometry(.3,.39,HALL.ceiling-1.47,16),foot=new THREE.CylinderGeometry(.57,.65,.34,20),cap=new THREE.CylinderGeometry(.57,.42,.3,20);
   for(const [geo,color,y,name] of [[shaft,wood,(HALL.ceiling+1.47)/2,'round-hall-columns'],[foot,'#8f9187',1.37,'stone-column-feet'],[cap,gold,HALL.ceiling-.08,'gilded-column-capitals']]){
     const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,roughness:.8}),HALL_COLUMNS.length),dummy=new THREE.Object3D();mesh.name=name;
@@ -73,22 +89,63 @@ export function buildCircularHallShell(parent){
 export function buildCircularRoofs(parent,{lowPoly=false}={}){
   const {HALL,HALL_COLUMNS}=window,cz=(HALL.y-350)/10,roofs=[];
   const tiers=[{radius:22.3,inner:13.2,base:14.35,rise:3.9},{radius:17.2,inner:9.2,base:21.5,rise:3.7},{radius:12.3,inner:.45,base:28.1,rise:4.5}];
+  const tiles=pixels(64,64,(x,y)=>{
+    const arc=Math.cos((x%16)*Math.PI/8),glaze=arc*17+Math.sin(y*.4)*4;
+    return y%16<2?[12,48,56]:[35+glaze,107+glaze,110+glaze];
+  });
   for(let tier=0;tier<tiers.length;tier++){
     const {radius,inner,base,rise}=tiers[tier],root=new THREE.Group();root.position.z=cz;root.name=`circular-roof-tier-${tier+1}`;parent.add(root);roofs.push(root);
-    const decor=builder(root),height=t=>base+rise*Math.pow(t,.8)+.36*Math.pow(1-t,8);
-    const points=Array.from({length:33},(_,i)=>{const t=i/32;return new THREE.Vector2(radius+(inner-radius)*t,height(t));});
-    const geo=new THREE.LatheGeometry(points,144),top=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:tier===1?'#354e4e':'#304648',side:THREE.DoubleSide,roughness:.82}));top.name='curved-circular-tile-roof';top.castShadow=true;top.receiveShadow=true;root.add(top);
-    const underside=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#51382b',side:THREE.DoubleSide,roughness:.9}));underside.position.y=-.16;root.add(underside);
-    // Raised radial tile seams and concentric courses follow the curved surface.
-    const ribPoints=points.map(p=>new THREE.Vector3(0,p.y+.035,p.x));
-    const ribGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ribPoints),lowPoly?12:32,.035,lowPoly?3:5,false),ribs=new THREE.InstancedMesh(ribGeo,new THREE.MeshStandardMaterial({color:'#68817a',roughness:.8}),144),dummy=new THREE.Object3D();
-    for(let i=0;i<144;i++){dummy.rotation.set(0,i*TAU/144,0);dummy.updateMatrix();ribs.setMatrixAt(i,dummy.matrix);}ribs.name='radial-roof-tile-seams';ribs.computeBoundingSphere();root.add(ribs);
-    for(let i=0;i<=12;i++){const t=i/12;torus(root,radius+(inner-radius)*t,height(t)+.04,i===0?.13:.026,i===0?gold:'#4d6966');}
-    torus(root,radius-.08,base+.12,.13,wood);torus(root,radius-.3,base-.08,.09,gold);
+    // Eight lifted corners and a concave tile slope above each round drum.
+    const decor=builder(root),trim=new Details(root);
+    const height=t=>base+rise*(.34*t+.66*t*t);
+    const point=(t,a)=>{
+      const corner=(.5+.5*Math.cos(8*a))**4*(1-t)**3;
+      const r=radius+(inner-radius)*t+1.25*corner;
+      return new THREE.Vector3(Math.sin(a)*r,height(t)+1.4*corner,Math.cos(a)*r);
+    };
+    const rows=lowPoly?10:18,cols=lowPoly?128:192;
+    const positions=[],uv=[],index=[];
+    for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+      const t=i/rows;
+      positions.push(...point(t,j*TAU/cols).toArray());
+      uv.push(j/cols*(40-tier*9),t*5);
+      const k=i*(cols+1)+j;
+      if(i<rows&&j<cols)index.push(k,k+1,k+cols+1,k+1,k+cols+2,k+cols+1);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(index);geo.computeVertexNormals();
+    const top=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tiles,side:THREE.DoubleSide,roughness:.68}));
+    top.name='curved-circular-tile-roof';top.castShadow=top.receiveShadow=true;root.add(top);
+    const underside=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#993f22',side:THREE.DoubleSide}));
+    underside.position.y=-.21;root.add(underside);
+    for(let i=0;i<cols;i++){
+      const a=point(0,i*TAU/cols),b=point(0,(i+1)*TAU/cols);
+      for(const [dy,w,color] of [[-.22,.34,wood],[.02,.17,gold],[-.45,.1,gold]]){
+        const at=p=>[p.x,p.y+dy,p.z];
+        decor.beam(at(a),at(b),w,color);
+      }
+    }
+    for(let i=0;i<8;i++){
+      const a=i*TAU/8;
+      let last=point(1,a);
+      for(let j=1;j<=14;j++){
+        const tip=point(1-j/14,a);tip.y+=.1;
+        trim.beam(gold,last,tip,.17);last=tip;
+      }
+      for(const [dr,dy,width] of [[.54,.38,.26],[.96,.95,.21],[1.1,1.6,.12]]){
+        const v=point(0,a).add(new THREE.Vector3(dr*Math.sin(a),dy,dr*Math.cos(a)));
+        trim.beam('#f5b944',last,v,width);last=v;
+      }
+      const t=point(0,a+TAU/16);
+      lantern(trim,t.x*.97,t.y-.18,t.z*.97,1-tier*.15,.75);
+    }
+    trim.finish();
     // The circular beam and radial brackets sit directly over the supporting wall.
     const supportRadius=tier===0?18.25:tier===1?13.2:9.2;
     const bottom=tier===0?HALL.ceiling:tiers[tier-1].base+tiers[tier-1].rise-.4;
-    const drumTop=height((radius-supportRadius)/(radius-inner))-.1;
+    const drumTop=height((radius-supportRadius)/(radius-inner))-.2;
     drum(root,supportRadius,bottom-.05,drumTop,wood);
     if(tier>0){
       for(const y of [bottom+.2,base-1.7,base-.75,base-.2])torus(root,supportRadius+.08,y,.1,y===base-.75?gold:teal);
@@ -119,8 +176,10 @@ export function buildCircularRoofs(parent,{lowPoly=false}={}){
     }
     decor.flush();
     if(tier===2){
-      drum(root,.4,32.5,33.2,gold);torus(root,.58,32.7,.12,gold);
-      const finial=new THREE.Mesh(new THREE.SphereGeometry(.64,24,16),new THREE.MeshStandardMaterial({color:'#d2a34d',metalness:.5,roughness:.32}));finial.scale.y=1.35;finial.position.y=33.6;root.add(finial);
+      drum(root,.24,32.5,36.85,gold);
+      for(let j=0;j<5;j++)drum(root,.94-j*.15,33.2+j*.62,33.4+j*.62,gold);
+      drum(root,.5,32.45,33.2,gold);torus(root,.58,32.7,.12,gold);
+      const finial=new THREE.Mesh(new THREE.SphereGeometry(.64,24,16),new THREE.MeshStandardMaterial({color:'#d2a34d',metalness:.5,roughness:.32}));finial.scale.y=1.35;finial.position.y=36.65;root.add(finial);
     }
   }
   return roofs;

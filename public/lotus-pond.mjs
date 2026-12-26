@@ -8,10 +8,11 @@ const material=(color,extra={})=>new THREE.MeshStandardMaterial({color,roughness
 
 // All motion uses elapsed time, so swimming and ripples keep the same pace at 30/60 fps.
 export class LotusPond{
-  constructor(parent,night={value:0}){
+  constructor(parent,night={value:0},lowPoly=false){
+    this.lowPoly=lowPoly;
     this.root=new THREE.Group();this.root.name='living-lotus-pond';this.root.position.set(-29.6,0,10.1);parent.add(this.root);
     this.random=seededRandom(2841);this.time={value:0};this.night=night;this.pads=[];this.fish=[];this.ripples=[];
-    this.sphere=new THREE.SphereGeometry(1,16,10);
+    this.sphere=new THREE.SphereGeometry(1,...(this.lowPoly?[8,5]:[16,10]));
     this.buildWater();this.buildLotuses();this.buildFish();this.buildRipples();this.update(0);
   }
   part(parent,geometry,mat,x,y,z,sx=1,sy=1,sz=1){
@@ -97,7 +98,7 @@ export class LotusPond{
     const finMat=material('#f4d7b6',{side:THREE.DoubleSide,transparent:true,opacity:.83,depthWrite:false}),eyeMat=material('#263830',{roughness:.18}),bodyMat=material('#ffffff',{vertexColors:true,roughness:.37});
     colors.forEach((color,i)=>{
       const g=new THREE.Group();this.root.add(g);g.name=`pond-koi-${i}`;
-      const geometry=new THREE.SphereGeometry(1,24,12),p=geometry.attributes.position,colors=[],base=new THREE.Color(color),cream=new THREE.Color('#fff3dc'),red=new THREE.Color(i%3?'#d55337':'#d18b38');
+      const geometry=new THREE.SphereGeometry(1,...(this.lowPoly?[12,7]:[24,12])),p=geometry.attributes.position,colors=[],base=new THREE.Color(color),cream=new THREE.Color('#fff3dc'),red=new THREE.Color(i%3?'#d55337':'#d18b38');
       for(let j=0;j<p.count;j++){
         const x=p.getX(j),z=p.getZ(j),patch=Math.sin(x*6.4+z*3.2+i*1.7)+.55*Math.sin(z*8.2-x*2.5+i);
         const c=patch>.4?(i%2?red:cream):base;colors.push(c.r,c.g,c.b);

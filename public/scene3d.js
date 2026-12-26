@@ -1,4 +1,7 @@
-﻿import * as THREE from 'three';
+import {buildGroves} from './groves.mjs';
+import {buildSky} from './sky.mjs';
+import {GardenWeather} from './weather.mjs';
+import * as THREE from 'three';
 import { createAvatar,poseAvatar,disposeAvatar } from './avatar-model.mjs';
 import { AvatarStudio } from './avatar-studio.mjs';
 import { TempleGarden } from './garden.mjs';
@@ -45,12 +48,12 @@ function roof(parent,x,z,width,depth,base,height,color){
   function point(t,side,u){
     // Thêm độ cong hiên (eave flare) mạnh hơn ở mép dưới
     const w=width*(1-.50*t)/2,d=depth*(1-t)/2+.02;
-    const y=base+height*Math.pow(t,.78)+.75*Math.pow(1-t,8);
+    const y=base+height*Math.pow(t,1.35)+.48*Math.pow(1-t,5)+.9*Math.pow(1-t,3)*(2*u-1)**6;
     const corners=[[-w,-d],[w,-d],[w,d],[-w,d]];
     const a=corners[side],b=corners[(side+1)%4];
     return [a[0]+(b[0]-a[0])*u,y,a[1]+(b[1]-a[1])*u];
   }
-  const layers=16,segments=24;
+  const layers=9,segments=16;
   for(let side=0;side<4;side++){
     const start=vertices.length/3;
     for(let i=0;i<=layers;i++)for(let j=0;j<=segments;j++)vertices.push(...point(i/layers,side,j/segments));
@@ -92,15 +95,16 @@ export class TempleView {
     this.targetFPS=60;
     this.quality='high';
     this.sharpness=1;this.slowFrames=0;
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(this.pixelRatioForViewport());this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.12;
     if(typeof ResizeObserver!=='undefined'){this.resizeObserver=new ResizeObserver(([entry])=>{this.canvasSize=entry.contentRect;});this.resizeObserver.observe(canvas);}
     this.studio=new AvatarStudio(this.renderer);
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#a4afa1');this.scene.fog=new THREE.Fog('#a4afa1',250,1100);
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#a4afa1');this.scene.fog=new THREE.Fog('#a4afa1',90,820);
     this.camera=new THREE.PerspectiveCamera(47,1,.2,2800);this.camera.position.set(0,66,68);this.camera.lookAt(this.look);
     this.scene.add(this.camera);
     this.daylight=new THREE.HemisphereLight('#ffe8c7','#65745c',1.8);this.scene.add(this.daylight);const sun=new THREE.DirectionalLight('#ffd29b',2.2);sun.position.set(-35,65,25);sun.castShadow=true;sun.shadow.mapSize.set(this.mobile?1024:2048,this.mobile?1024:2048);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;sun.shadow.normalBias=.06;sun.shadow.bias=-.0003;sun.shadow.camera.far=150;this.sunlight=sun;this.scene.add(sun);this.scene.add(sun.target);
     this.worldRoot=group(this.scene);this.cycle=new DayNightCycle(this);this.worldBuilt=false;this.canvas.dataset.renderer='webgl';this.canvas.dataset.cameraMode=this.mode;this.canvas.dataset.qualityMode=this.quality;
     let timeOfDay='day';try{timeOfDay=localStorage.getItem('temple-time-of-day')||'day';}catch{}this.setTimeOfDay(timeOfDay);
+    try{this.cycle.raining=localStorage.getItem('temple-rain')==='true';}catch{}
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.ready=false;canvas.dispatchEvent(new CustomEvent('render-error'));});
     canvas.addEventListener('webglcontextrestored',()=>{this.ready=true;this.studio.dirty=true;this.width=0;});
     this.ready=true;
@@ -110,31 +114,63 @@ export class TempleView {
     box(s,0,-1.1,.8,113.2,1.4,87.6,'#83ac76');
     const grass=[];for(let i=0;i<700;i++){const x=random()*106-53,z=random()*78-39;if(Math.abs(x)<46&&z>-22&&z<30)continue;grass.push({p:[x,.012,z],s:[.12+random()*.22,.03,.14+random()*.35],r:[0,random()*TAU,0]});}instances(s,boxGeo,mat('#acb78b'),grass);
     // Keep the distant sea horizon clear; the waterfall cliff frames its east side.
-    const sun=ball(s,-460,480,-1050,70,70,30,'#fff1c9');sun.material=new THREE.MeshBasicMaterial({color:'#fff1c9',fog:false});sun.castShadow=false;sun.userData.distanceScale=10;this.skyDisc=sun;
+    const sun=ball(s,-460,480,-1050,70,70,30,'#fff1c9');sun.material=new THREE.MeshBasicMaterial({color:'#fff1c9',fog:false,toneMapped:false});sun.castShadow=false;sun.userData.distanceScale=10;this.skyDisc=sun;
     const starPositions=[];for(let i=0;i<160;i++){const angle=random()*TAU,radius=1100+random()*250;starPositions.push(Math.sin(angle)*radius,450+random()*650,Math.cos(angle)*radius);}
     const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));this.stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:'#dceaff',size:2.3,transparent:true,opacity:0,depthWrite:false,fog:false}));s.add(this.stars);
 
-    this.landscape=new GardenLandscape(s,this.cycle.uniform);
-    this.coast=new Seaside(s,this.cycle.uniform,{lowPoly:this.mobile});
-    this.pond=new LotusPond(s,this.cycle.uniform);
+    this.landscape=new GardenLandscape(s,this.cycle.uniform,this.mobile);
+    this.coast=new Seaside(s,this.cycle.uniform,{lowPoly:this.mobile,sunset:this.cycle.sunset,rain:this.cycle.rain});
+    buildSky(s,this.cycle,this.coast.time);
+    this.weather=new GardenWeather(s,this.cycle,this.mobile);
+    this.pond=new LotusPond(s,this.cycle.uniform,this.mobile);
+    for(const [name,plots] of Object.entries(window.GROVES))buildGroves(s,plots,name,this.mobile);
     this.buildTemple();this.buildUrn();
     this.boundary=new GardenBoundary(s,{wallSegments:window.gardenWallSegments()});
     this.moonGarden=new MoonGarden(s,window.WATCH_BENCHES);
-    const entryTiles=[];for(let row=0;row<10;row++)for(let column=0;column<11;column++)entryTiles.push({p:[-10+column*2,-.045,25+row*2],s:[1.94,.12,1.94]});
-    instances(s,boxGeo,mat('#d2c8ae'),entryTiles).name='finished-entrance-path';
+    const entryTiles=[];for(let row=3;row<10;row++)for(let column=0;column<11;column++)entryTiles.push({p:[-10+column*2,-.045,25+row*2],s:[1.94,.12,1.94]});
+    instances(s,boxGeo,mat('#c4c7bb'),entryTiles).name='finished-entrance-path';
     this.entrance=buildEntranceGate(s,{roof});this.gateRoof=this.entrance.roofs;
+    this.gateRoof.traverse(o=>{if(o.material)o.userData.roofOpacity=o.material.opacity;});
     this.garden=new TempleGarden(s,{batterySaver:this.mobile&&this.quality==='balanced',lowPoly:this.mobile,groundHeight});
     this.yardCare=new YardCare(s,this.garden,groundHeight);this.stunGuns=new StunGuns(s);
     this.incenseCart=new IncenseCart(s,window.TempleIncense.INCENSE_SHOP);
     this.hitBursts=new HitBursts(s);
     if(this.mobile){
-      for(const root of [this.interior.root,this.entrance.root,this.landscape.riverGarden.bridge,this.coast.mausoleum,this.coast.pagoda,this.coast.court,this.coast.docks,this.coast.ferry,...this.yardCare.lights])batchStatic(root);
+      for(const root of [this.interior.root,this.entrance.root,this.landscape.riverGarden.bridge,this.coast.mausoleum,this.coast.pagoda,this.coast.court,this.coast.docks,this.coast.ferry,this.moonGarden.seats,...this.pond.pads.map(p=>p.g),...this.yardCare.racks,...this.yardCare.lights])batchStatic(root);
       // Lamps still glow at night; their real lights would multiply the cost of every pixel.
       for(const lamp of this.worldRoot.getObjectsByProperty('name','warm-night-light'))lamp.removeFromParent();
     }
     this.cycle.collect();
+    if(this.mobile){
+      for(const batch of this.garden.fallBatches)batch.mesh.count=10;
+      this.enableDistanceCulling();
+    }
     // Incense target ring appears when the player chooses a destination.
     this.destination=mesh(s,new THREE.RingGeometry(.45,.55,40),new THREE.MeshBasicMaterial({color:'#fff1bc',transparent:true,opacity:.8,side:THREE.DoubleSide}),0,.2,0);this.destination.rotation.x=-Math.PI/2;this.destination.visible=false;
+  }
+  enableDistanceCulling(){
+    // Keep the skyline. Skip small moving details once they're just a few pixels.
+    const river=this.landscape.riverGarden;
+    const groups=[
+      [this.pond.fish.map(f=>f.g),-29,10,29],
+      [this.pond.ripples.map(r=>r.ring),-29,10,33],
+      [this.garden.birds.map(b=>b.root),-29,10,37],
+      [this.garden.trees.map(t=>t.foliage),-29,10,38],
+      [river.fish.map(f=>f.g),28,6,38],
+      [[river.banks],28,8,70],
+      [[this.interior.seats,...this.interior.fans],0,-13,56],
+      [[this.pond.root,this.garden.root,...this.yardCare.racks,this.landscape.root,this.moonGarden.seats],0,0,185],
+      [[this.coast.court,this.coast.flag.root],0,285,165],
+      [[this.coast.bridge],36,352,170],
+      [[this.coast.pagoda],30,423,195]
+    ];
+    this.scene.onBeforeRender=(_renderer,_scene,camera)=>{
+      const {x,z}=camera.position;
+      for(const [objects,cx,cz,r] of groups){
+        const visible=(cx-x)**2+(cz-z)**2<r*r;
+        for(const o of objects)o.visible=visible;
+      }
+    };
   }
   buildTemple(){
     const s=this.worldRoot;
@@ -178,8 +214,9 @@ export class TempleView {
   setTimeOfDay(mode){this.cycle.setMode(mode);}
   updateShadows(pos,time,players){
     if(this.mobile){this.updatePhoneShadows(pos);return;}
-    // The desktop shadow map only covers the temple island, so out at sea it keeps its last state.
-    if(pos.z>120&&this.lastShadowUpdate!==undefined)return;
+    // Move the sun and its target together to keep the light direction constant across islands.
+    const x=Math.round(pos.x/48)*48,z=Math.round(pos.z/48)*48;
+    this.sunlight.position.set(x-35,65,z+25);this.sunlight.target.position.set(x,0,z);
     const animated=players.some(p=>p.moving||p.action==='bow'||['sit_down','sit_up'].includes(this.models.get(p.id)?.motionOutput.name)||time-(p.hitStart??-100)<.8||time-(p.zapStart??-100)<.5||time-(p.shockStart??-100)<(p.shockDuration||0)||time-(p.struckStart??-100)<(p.knockdown||.65)||time-(p.sweepStart??-100)<.9);
     const interval=animated?1/30:1/12;
     if(time-(this.lastShadowUpdate??-Infinity)<interval)return;
@@ -187,7 +224,9 @@ export class TempleView {
   }
   // Phones draw the scenery's shadows once per 8 m step; people keep the soft disc under their feet.
   updatePhoneShadows(pos){
-    const wide=this.mode==='panorama',extent=wide?65:this.mode==='follow'?36:28,x=wide?0:Math.round(pos.x/8)*8,z=wide?0:Math.round(pos.z/8)*8;
+    const wide=this.mode==='panorama',extent=wide?65:this.mode==='follow'?36:28;
+    const step=wide?32:8,atTemple=wide&&pos.z<80;
+    const x=atTemple?0:Math.round(pos.x/step)*step,z=atTemple?0:Math.round(pos.z/step)*step;
     const key=[extent,x,z,this.roofHidden,this.gateHidden].join();if(key===this.shadowKey)return;
     this.shadowKey=key;this.renderer.shadowMap.needsUpdate=true;
     for(const root of [this.coast.ferry,...[...this.models.values()].map(m=>m.root),...this.yardCare.carried.values(),...this.stunGuns.carried.values()])root.traverse(o=>{o.castShadow=false;});
@@ -196,15 +235,25 @@ export class TempleView {
     if(camera.right!==extent){camera.left=-extent;camera.right=extent;camera.top=extent;camera.bottom=-extent;camera.updateProjectionMatrix();}
   }
   renderCreator(appearance){if(!this.ready)return;this.studio.setAppearance(appearance);this.studio.render(this.canvas,this.canvasSize);}
-  setMode(mode){if(!['overhead','panorama','follow'].includes(mode))return;this.mode=mode;this.zoom=1;this.pitch=mode==='overhead'?.42:mode==='follow'?.51:.76;this.cameraNeedsSnap=true;this.canvas.dataset.cameraMode=mode;}
-  resetCamera(){this.yaw=this.homeYaw||0;this.watchYaw=0;this.zoom=1;this.pitch=this.mode==='overhead'?.42:this.mode==='follow'?.51:.76;this.cameraNeedsSnap=true;}
+  setMode(mode){
+    if(!['overhead','panorama','follow'].includes(mode))return;
+    if(mode==='panorama'&&this.atBridge)this.yaw=-Math.PI/2;
+    else if(this.mode==='panorama'&&this.atBridge)this.yaw=this.homeYaw;
+    this.mode=mode;this.zoom=1;this.pitch=mode==='overhead'?.14:mode==='follow'?.51:.76;
+    this.cameraNeedsSnap=true;this.canvas.dataset.cameraMode=mode;
+  }
+  resetCamera(){
+    this.yaw=this.mode==='panorama'&&this.atBridge?-Math.PI/2:this.homeYaw||0;
+    this.watchYaw=0;this.zoom=1;this.pitch=this.mode==='overhead'?.14:this.mode==='follow'?.51:.76;this.cameraNeedsSnap=true;
+  }
   // Boarding faces the far shore; stepping ashore on the second island faces the mausoleum.
   faceVoyage(aboard,berth){this.yaw=this.homeYaw=(aboard?berth===0:berth===1)?Math.PI:0;}
   orbit(dx,dy){
+    if(this.photo){this.photo.yaw-=dx*.006;this.photo.pitch=THREE.MathUtils.clamp(this.photo.pitch+dy*.004,-.12,1.12);return;}
     if(this.watchingSeat){this.watchYaw=THREE.MathUtils.clamp((this.watchYaw||0)-dx*.004,-1.2,1.2);return;}
     this.yaw-=dx*.006;this.pitch=THREE.MathUtils.clamp(this.pitch+dy*.004,this.mode==='overhead'?-.4:.28,1.15);
   }
-  zoomBy(factor){this.zoom=THREE.MathUtils.clamp(this.zoom*factor,this.mode==='overhead'?.8:.55,1.6);}
+  zoomBy(factor){if(this.photo){this.photo.zoom=THREE.MathUtils.clamp(this.photo.zoom*factor,.52,3.5);return;}this.zoom=THREE.MathUtils.clamp(this.zoom*factor,this.mode==='overhead'?.8:.55,1.6);}
   movement(dx,dy){return {x:dx*Math.cos(this.yaw)+dy*Math.sin(this.yaw),y:-dx*Math.sin(this.yaw)+dy*Math.cos(this.yaw)};}
   pick(clientX,clientY){
     const rect=this.canvas.getBoundingClientRect();this.ray.setFromCamera(new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1),this.camera);
@@ -267,6 +316,7 @@ export class TempleView {
         this.canvas.dispatchEvent(new CustomEvent('avatar-step',{detail:{surface:window.onCoast(p.x,p.y)?'sand':bridge?'wood':stone?'stone':'grass'}}));
       }
       model.playedSteps=model.motionOutput.stepCount;
+      model.label.visible=!!p.name&&!this.photo;
       model.label.position.set(0,p.action==='sit'?2.75:p.action==='bow'?2.3:3.1,0);model.shadow.visible=true;
       if(fall)applyKnockdown(model,fall,p.fallHeading??model.yaw+Math.PI,model.yaw,p.hasBroom&&p.action==='stand');
       const shockAge=t-(p.shockStart??-100),shocked=shockAge>=0&&shockAge<(p.shockDuration||0);
@@ -300,13 +350,38 @@ export class TempleView {
     const showActive=players.some(p=>window.WATCH_SEATS.some(s=>s.id===p.sofaSeatId));
     this.cycle.forcedNight=showActive;this.canvas.dataset.timeOfDay=showActive?'night':this.cycle.mode;
     this.canvas.dataset.watchingFireworks=String(watching);
-    const viewingFov=watching?(this.mobile?76:60):47;if(this.camera.fov!==viewingFov){this.camera.fov=viewingFov;this.camera.updateProjectionMatrix();}
+    const viewingFov=this.photo?47:watching?(this.mobile?76:60):this.mode==='overhead'&&this.camera.aspect>1.25?55:47;if(this.camera.fov!==viewingFov){this.camera.fov=viewingFov;this.camera.updateProjectionMatrix();}
     const close=this.mode==='overhead',wide=this.mode==='panorama'||!this.active;
-    // The mausoleum is tall: on its island the camera drops low and pulls back to frame it.
-    const island=pos.z>355?window.ISLAND2:window.ISLAND,visiting=!!me&&!me.onBoat&&pos.z>window.ISLAND.z-window.ISLAND.shore-12;
-    const desired=visiting?new THREE.Vector3(wide?island.x:pos.x,wide?9:pos.y+(close?6:3),wide?island.z-6:pos.z):wide?new THREE.Vector3(pos.x*.28,0,pos.z*.25-2):new THREE.Vector3(pos.x,pos.y+(close?.9:1.1),pos.z-(close?0:6));
-    const r=visiting&&(wide||close)?(wide?Math.max(70,55/this.camera.aspect):28)*this.zoom:(wide?87:close?(me?.onBoat?30:8.5):40)*this.zoom*(this.camera.aspect<.8?1.15:1);
-    const orbitPitch=visiting&&(wide||close)?Math.max(.08,this.pitch-(wide?.6:.3)):close?Math.max(.35,this.pitch):this.pitch;
+    const visiting=!!me&&!me.onBoat&&pos.z>window.ISLAND.z-window.ISLAND.shore-12;
+    this.atBridge=visiting&&window.bridgeAt(pos.x,pos.z,3);
+    const pagoda=pos.z>window.BRIDGE.z1;
+    const desired=new THREE.Vector3(pos.x,pos.y+(close?.9:1.1),pos.z-(close?0:6));
+    let radius=wide?87:close?(me?.onBoat?30:9.45):40;
+    let orbitPitch=close?Math.max(.35,this.pitch):this.pitch;
+    if(wide&&visiting){
+      // Frame each landmark, including both hands when viewed across the bridge.
+      if(this.atBridge){
+        const {x,z0,z1,bow}=window.BRIDGE;
+        desired.set(x+bow*.65,3,(z0+z1)/2);
+        radius=Math.max(41,66/this.camera.aspect);
+      }else{
+        const island=pagoda?window.ISLAND2:window.ISLAND;
+        desired.set(island.x,pagoda?5:9,(pagoda?window.PAGODA.z:island.z)-6);
+        radius=Math.max(pagoda?50:70,55/this.camera.aspect);
+      }
+      orbitPitch=Math.max(.08,this.pitch-.6);
+    }else if(wide){
+      if(me?.onBoat)desired.set(pos.x,1,pos.z);
+      else desired.set(pos.x*.28,0,pos.z*.25-2);
+    }else if(visiting){
+      desired.set(pos.x,pos.y+3,pos.z);
+      if(close){
+        radius=this.atBridge?13:pagoda?17:28;
+        desired.y=pos.y+(this.atBridge?1.2:pagoda?3.4:6);
+        orbitPitch=this.atBridge?Math.max(.27,this.pitch):Math.max(.08,this.pitch-.3);
+      }
+    }
+    const r=radius*this.zoom*(this.camera.aspect<.8&&!visiting?1.15:1);
     const offset=new THREE.Vector3(Math.sin(this.yaw)*Math.cos(orbitPitch)*r,Math.sin(orbitPitch)*r,Math.cos(this.yaw)*Math.cos(orbitPitch)*r);
     const cameraTarget=desired.clone().add(offset);
     if(watching){
@@ -314,12 +389,13 @@ export class TempleView {
       cameraTarget.set(-35,this.mobile?22:14,this.mobile?-40:-24);
       desired.sub(cameraTarget).applyAxisAngle(new THREE.Vector3(0,1,0),this.watchYaw).add(cameraTarget);
     }
-    if(close)desired.y+=Math.max(0,.35-this.pitch)*8;
+    if(close&&!watching)desired.y+=Math.max(0,.35-this.pitch)*8;
+    if(this.photo)this.photo.frame(players,desired,cameraTarget);
     if(this.cameraNeedsSnap){this.look.copy(desired);this.camera.position.copy(cameraTarget);this.cameraNeedsSnap=false;}
     else{this.look.lerp(desired,1-Math.exp(-dt*8));this.camera.position.lerp(cameraTarget,1-Math.exp(-dt*8));}
     const inside=!!me&&window.insideHall(me.x,me.y);
-    if(inside&&close)constrainHallCamera(this.look,this.camera.position,window.HALL,window.HALL_ENTRY);
-    if(!wide&&!watching){
+    if(inside&&(close||this.photo))constrainHallCamera(this.look,this.camera.position,window.HALL,window.HALL_ENTRY);
+    if(this.photo||(!wide&&!watching)){
       if(!this.cameraObstacles){
         const names=['curved-hall-walls','round-hall-columns','open-temple-doorway','complete-garden-enclosure','timber-ceiling','mausoleum-walls'];
         const roofSurfaces=this.roofs.map(roof=>roof.getObjectByName('curved-circular-tile-roof'));
@@ -334,20 +410,28 @@ export class TempleView {
     this.roofs.forEach(g=>g.traverse(o=>{if(o.material){const baseOpacity=o.userData.roofOpacity,transparent=o.isSprite||fadeRoof||baseOpacity<.99||o.material.opacity<.99;if(o.material.transparent!==transparent){o.material.transparent=transparent;o.material.needsUpdate=true;}o.material.opacity=THREE.MathUtils.damp(o.material.opacity,baseOpacity*(fadeRoof?.025:1),9,dt);o.material.depthWrite=!fadeRoof;o.castShadow=!fadeRoof;if(o.isSprite)o.visible=!fadeRoof;}}));
     this.roofHidden=fadeRoof;
     // Keep the local player visible when the gate falls between them and camera.
-    const gateOccludes=!!me&&pos.z>this.entrance.root.position.z-12&&Math.cos(this.yaw)>.15;this.gateHidden=gateOccludes;
-    this.gateRoof.traverse(o=>{if(o.material){o.material.opacity=THREE.MathUtils.damp(o.material.opacity,gateOccludes?.1:1,10,dt);const transparent=gateOccludes||o.material.opacity<.99;if(o.material.transparent!==transparent){o.material.transparent=transparent;o.material.needsUpdate=true;}o.material.depthWrite=!gateOccludes;o.castShadow=!gateOccludes;}});
+    const gateOccludes=!!me&&pos.z>this.entrance.root.position.z-12&&Math.cos(this.photo?.yaw??this.yaw)>.15;this.gateHidden=gateOccludes;
+    this.gateRoof.traverse(o=>{if(o.material){o.material.opacity=THREE.MathUtils.damp(o.material.opacity,o.userData.roofOpacity*(gateOccludes?.1:1),10,dt);const transparent=gateOccludes||o.material.opacity<.99;if(o.material.transparent!==transparent){o.material.transparent=transparent;o.material.needsUpdate=true;}o.material.depthWrite=!gateOccludes;o.castShadow=!gateOccludes;}});
     this.canvas.dataset.location=inside?'hall':'garden';
     // ── Animate thác nước ────────────────────────────────────────────────
     this.interior.update(time);
     this.cycle.update(dt,inside);
+    this.weather.update(time,inside,this.canvas.height);
     this.moonGarden.update(Date.now()/1000,showActive,this.cycle.amount);
     this.skyDisc.visible=!showActive;
-    this.landscape.update(time);
-    this.pond.update(time);
-    this.garden.update(time);this.coast.update(time);this.incenseCart.update(time);this.hitBursts.update(time,dt);
+    // The garden uses absolute time, so animations can resume directly on the return trip.
+    if(this.landscape.root.visible){
+      this.landscape.update(time);this.pond.update(time);this.garden.update(time);this.incenseCart.update(time);
+    }
+    this.coast.update(time);this.hitBursts.update(time,dt);
+    this.photo?.pose();
     this.yardCare.update(time,players,this.models,myId,false);this.stunGuns.update(time,players,this.models,myId);
-    this.destination.visible=!!target;if(target){const pos=position(target.x,target.y);this.destination.position.copy(pos).add(new THREE.Vector3(0,.18,0));this.destination.scale.setScalar(1+Math.sin(time*4)*.12);}
+    this.destination.visible=!!target&&!this.photo;if(target){const pos=position(target.x,target.y);this.destination.position.copy(pos).add(new THREE.Vector3(0,.18,0));this.destination.scale.setScalar(1+Math.sin(time*4)*.12);}
     this.updateShadows(pos,time,players);
     this.renderer.render(this.scene,this.camera);
+    this.photo?.restore();
+    if(this.afterPhotoFrame){
+      const done=this.afterPhotoFrame;this.afterPhotoFrame=null;done();
+    }
   }
 }

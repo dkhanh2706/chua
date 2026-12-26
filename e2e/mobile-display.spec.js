@@ -24,7 +24,7 @@ for(const size of [{width:568,height:320},{width:844,height:390},{width:956,heig
     await page.screenshot({path:`test-results/landscape-clean-${size.width}.png`});
     await page.locator('#settings-toggle').tap();await expect(page.locator('.player-supplies')).toBeHidden();
     await expect(page.locator('#toast')).toBeHidden();
-    await checkLayout(['#sit','#bow','#settings-toggle','#camera-overhead','#camera-panorama','#camera-follow','#camera-in','#camera-out','#camera-reset','#time-of-day','#share-link','#help','#sound','#chat-toggle','#leave']);
+    await checkLayout(['#sit','#bow','#settings-toggle','#camera-overhead','#camera-panorama','#camera-follow','#camera-in','#camera-out','#camera-reset','#time-of-day','#sunset','#rain','#photo-mode','#share-link','#help','#sound','#chat-toggle','#leave']);
     await page.screenshot({path:`test-results/landscape-settings-${size.width}.png`});
     await page.locator('#help').tap();await expect(page.locator('#help-dialog')).toBeVisible();await expect(page.locator('#settings-toggle')).toHaveAttribute('aria-expanded','false');await page.keyboard.press('Escape');
     await page.locator('#incense-guide').tap();await expect(page.locator('#incense-shop-dialog')).toBeVisible({timeout:15000});

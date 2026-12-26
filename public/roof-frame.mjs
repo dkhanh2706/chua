@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export function buildRoofFrame(parent,{width,depth,base,height,columnTop,columns,plateWidth=width*.84}){
   const root=new THREE.Group();root.name='connected-timber-roof-frame';parent.add(root);
   const timber=[],brackets=[],up=new THREE.Vector3(0,1,0);
-  const heightAt=(x,z)=>{const t=THREE.MathUtils.clamp(Math.min(2*(1-Math.abs(x)/(width/2)),1-Math.abs(z)/(depth/2)),0,1);return base+height*Math.pow(t,.78)+.75*Math.pow(1-t,8);};
+  const heightAt=(x,z)=>{const t=THREE.MathUtils.clamp(Math.min(2*(1-Math.abs(x)/(width/2)),1-Math.abs(z)/(depth/2)),0,1);return base+height*Math.pow(t,1.35)+.48*Math.pow(1-t,5);};
   const beam=(list,a,b,thickness)=>{const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);if(delta.length()<.01)return;list.push({position:start.add(end).multiplyScalar(.5),rotation:new THREE.Quaternion().setFromUnitVectors(up,delta.clone().normalize()),scale:[thickness,delta.length(),thickness]});};
   const rows=[...new Set(columns.map(c=>c.z))].sort((a,b)=>a-b),low=rows[0],high=rows[rows.length-1];
   for(const z of rows)beam(timber,[-plateWidth/2,columnTop+.12,z],[plateWidth/2,columnTop+.12,z],.42);

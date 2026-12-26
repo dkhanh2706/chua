@@ -12,7 +12,7 @@ export class AvatarStudio{
   }
   setAppearance(appearance){const signature=JSON.stringify(appearance);if(this.model?.signature===signature)return;if(this.model)disposeAvatar(this.model);this.model=createAvatar(appearance);this.scene.add(this.model.root);this.model.root.rotation.y=this.yaw;this.dirty=true;}
   setFocus(part){this.focus=['hair','accessories'].includes(part)?'head':'full';this.dirty=true;}
-  setAction(action){if(!['idle','walk','sit','bow','incense'].includes(action))return;const now=performance.now();if(this.gesture&&now-this.gesture.start<1500)return;const fromSit=this.action==='sit';this.focus='full';this.action=action;this.gesture=['bow','incense'].includes(action)?{kind:action,start:now,fromSit}:null;this.dirty=true;this.onActionChange?.(action);}
+  setAction(action){if(!['idle','walk','sit','bow','incense'].includes(action))return;const now=performance.now();const fromSit=this.action==='sit';this.focus='full';this.action=action;this.gesture=['bow','incense'].includes(action)?{kind:action,start:now,fromSit}:null;this.dirty=true;this.onActionChange?.(action);}
   rotate(radians){this.yaw=radians;if(this.model)this.model.root.rotation.y=this.yaw;this.dirty=true;}
   render(canvas,size){
     const rect=size||canvas.getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);if(!width||!height||document.hidden)return;

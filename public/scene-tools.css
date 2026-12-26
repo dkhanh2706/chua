@@ -1,0 +1,77 @@
+/* Match the width and spacing of the three camera buttons. */
+body.playing .scene-tool{
+  position:absolute;z-index:4;bottom:116px;right:26px;display:flex;align-items:center;
+  justify-content:center;gap:6px;min-height:38px;width:108px;border-radius:10px;
+  border:1px solid #fffd;background:#fbf8edef;color:#1e4b42;font:600 13px var(--sans);
+  padding:0 3px;white-space:nowrap;cursor:pointer;touch-action:manipulation
+}
+body.playing #sunset{right:254px}
+body.playing #rain{right:140px}
+.scene-tool svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+body.playing #sunset[aria-pressed=true]{background:#913c29;color:#fff2c5}
+body.playing #rain[aria-pressed=true]{background:#1c5573;color:#eafaff}
+body.playing #photo-mode{background:#185448;color:#fff5d9}
+body.playing .scene-tool:disabled{opacity:.6}
+
+@media(min-width:801px) and (pointer:fine){
+  body.playing .camera-controls{bottom:226px;width:420px;right:26px;justify-content:space-between}
+  body.playing .scene-tool,body.playing #time-of-day{bottom:180px;width:102px;min-height:39px;font-size:12px}
+  body.playing #time-of-day{right:344px;padding:0 3px}
+  body.playing #sunset{right:238px}
+  body.playing #rain{right:132px}
+  body.playing .yard-tools{top:auto;bottom:280px}
+}
+@media(max-width:800px),(pointer:coarse){
+  body.playing .scene-tool{display:none}
+  body.playing.settings-open .scene-tool{
+    --space:calc((100vw - 24px)/3);
+    display:flex;position:fixed;bottom:calc(338px + env(safe-area-inset-bottom));min-height:44px;
+    width:calc(var(--space) - 4px);font-size:12px;gap:3px;border:none;
+  }
+  body.playing.settings-open #photo-mode{right:14px}
+  body.playing.settings-open #rain{right:calc(14px + var(--space))}
+  body.playing.settings-open #sunset{right:calc(14px + 2 * var(--space))}
+}
+@media(orientation:landscape) and (pointer:coarse) and (max-height:600px){
+  body.playing.settings-open .scene-tool{
+    top:calc(var(--under) + 144px);bottom:auto;width:97px;background:#0f302eeb;
+    color:var(--cream);border-radius:12px;height:44px;
+  }
+  body.playing.settings-open #photo-mode{right:var(--right)}
+  body.playing.settings-open #rain{right:calc(var(--right) + 101px)}
+  body.playing.settings-open #sunset{right:calc(var(--right) + 202px)}
+  @media(min-height:360px){
+    body.playing.settings-open .scene-tool{top:calc(var(--under) + 174px);height:52px;width:110px;font-size:14px}
+    body.playing.settings-open #rain{right:calc(var(--right) + 116px)}
+    body.playing.settings-open #sunset{right:calc(var(--right) + 232px)}
+  }
+  @media(max-height:309px),(min-height:360px) and (max-height:385px){
+    body.playing.settings-open .controls{visibility:hidden}
+  }
+}
+
+/* Keep the WebGL surface interactive while removing every HUD hit target. */
+body.playing.photo-active :is(.topbar,#toast,#game > :not(.game-layout,#rotate-prompt),.game-stage > :not(#canvas)){
+  display:none!important
+}
+#photo-hint{display:none}
+body.playing.photo-active.photo-hint #photo-hint{
+  display:block;position:fixed;z-index:7;bottom:max(14px,env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%);pointer-events:none;width:max-content;max-width:94vw;text-align:center;
+  color:#fff8df;background:#0e302dd9;border-radius:20px;margin:0;padding:9px 15px;
+  font-size:14px;animation:hint-fade 3.6s forwards;
+}
+@keyframes hint-fade{0%,73%{opacity:1}100%{opacity:0;visibility:hidden}}
+#photo-preview{
+  background:#153733;color:#fff6df;border:1px solid #f2e0bb4d;padding:8px;width:fit-content;
+  max-width:96vw;max-height:96dvh;border-radius:18px;margin:auto;overflow:auto;
+}
+#photo-preview::backdrop{background:#041d1be0}
+#photo-preview img{display:block;max-width:calc(96vw - 20px);max-height:calc(96dvh - 80px);margin:auto;border-radius:12px}
+#photo-preview div{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px}
+#photo-preview :is(button,a){
+  background:#29514b;color:#fff9e5;font:600 14px var(--sans);border:0;border-radius:10px;
+  min-height:44px;display:flex;align-items:center;padding:0 16px;text-decoration:none;cursor:pointer
+}
+#photo-preview #photo-save{background:#ffdc8b;color:#163932}
+@media(max-width:400px){#photo-preview :is(button,a){padding:0 8px;font-size:12px}}

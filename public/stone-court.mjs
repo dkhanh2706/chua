@@ -57,7 +57,7 @@ export function buildStoneCourt(flagMap){
     return s;
   };
   const polar=(cx,cz,r,a)=>[cx+Math.sin(a)*r,cz+Math.cos(a)*r];
-  const cream='#f2eadb',red='#a5483c',dark='#6f7474',bronze='#e3bd74';
+  const cream='#e2e0d8',red='#a03731',dark='#5b716b',bronze='#e7bd67';
 
   lay(circle(ISLAND.x,ISLAND.z,ISLAND.flat),'#ddd6c8',0,field);
   lay([circle(ISLAND.x,ISLAND.z,ISLAND.flat,49.4)],red,1);lay([circle(ISLAND.x,ISLAND.z,49.1,48.7)],dark,1);

@@ -1,3 +1,5 @@
+import {Details} from './ornaments.mjs';
+import {flowerBorder} from './groves.mjs';
 import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 import {paint,instances,lampGlass} from './stone-court.mjs';
@@ -27,6 +29,13 @@ export function buildPath(){
   for(const t of [.12,.38,.62]){const p=curve.getPoint(t),d=curve.getTangent(t);for(const s of [-2.3,2.3])lantern(p.x+d.z*s,p.z-d.x*s);}
   for(const s of [-1,1]){lantern(px+s*4.1,pz+3.1);lantern(px+s*4.1,pz-3.1);}
   instances(g,box,paint('#aaa999'),stone);instances(g,box,lampGlass(),glow);
+  const beds=new Details(g);
+  for(let i=1;i<17;i++){
+    const a=curve.getPoint((i-1)/20),b=curve.getPoint(i/20),t=b.clone().sub(a),n=t.clone().normalize();
+    for(const s of [-3.24,3.24])flowerBorder(beds,(a.x+b.x)/2+n.z*s,(a.z+b.z)/2-n.x*s,
+      t.length()+.1,-Math.atan2(t.z,t.x),i*345+s,['#ef8896','#fff5d7','#ffc16d']);
+  }
+  beds.finish();
   // Mossy kerb stones.
   const rocks=[];for(let i=0;i<=44;i++){const p=curve.getPoint(i/44*.8),d=curve.getTangent(i/44*.8);for(const s of [-1.95,1.95]){const r=.13+random()*.12;rocks.push([p.x+d.z*s,.04,p.z-d.x*s,r*1.4,r,r*1.2,random()*6]);}}
   instances(g,new THREE.IcosahedronGeometry(1,0),paint('#7f8a6b',{flatShading:true}),rocks);

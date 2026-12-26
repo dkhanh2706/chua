@@ -96,6 +96,18 @@
       return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<.9;
     });
   }
+  // Trunks and planting beds in metres. Both simulation and renderer use these centres.
+  const GROVES={
+    temple:[[-13,8,7,1],[13,8,7,1],[19,11,6,0],[-16,33,8,2],[19,36,9,0],
+      [-51,35,7,0],[-37,37,9,1],[-50,13,10,0],[-51,-8,9,1],[-48,-29,12,0],
+      [-36,-25,11,0],[-26,-32,9,1],[-14,-38,11,0],[2,-38,9,0],[17,-36,12,1],
+      [38,-16,9,1],[47,-8,12,0],[39,3,7,0],[48,12,10,1],[38,22,8,0],[49,32,11,0],
+      [38,37,7,1]],
+    memorial:[-1,1].flatMap(s=>[[s*27,278,9,0],[s*30,285,12,0],[s*28,293,10,0],
+      [s*25,299,8,0],[s*18,311,12,0],[s*7,317,10,0],[s*37,280,7,0],[s*34,269,8,0]]),
+    pagoda:[-1,1].flatMap(s=>[[30+s*19,417,10,1],[30+s*24,425,12,0],[30+s*16,438,10,0],
+      [30+s*7,442,11,1],[30+s*19,405,8,0],[30+s*14.5,396,8,1],[30+s*13,387,7,0]])
+  };
   const ROOM_CAPACITY=6;
   const URN = { x: 500, y: 180 };
   const COLORS = ['#a46e46', '#7d8b65', '#b17a7c', '#778c9e', '#b69a56'];
@@ -131,6 +143,8 @@
     if(Math.abs(wx)<MAUSOLEUM.halfWidth&&wz>MAUSOLEUM.z0&&wz<MAUSOLEUM.z1)return false;
     if(Math.abs(wx-PAGODA.x)<PAGODA.half&&Math.abs(wz-PAGODA.z)<PAGODA.half)return false;
     if(Math.hypot(x-FLAGPOLE.x,y-FLAGPOLE.y)<FLAGPOLE.radius)return false;
+    const grove=wz>370?GROVES.pagoda:wz>220?GROVES.memorial:GROVES.temple;
+    if(grove.some(([tx,tz])=>Math.abs(wx-tx)<1.6&&(wx-tx)**2+(wz-tz)**2<2.56))return false;
     if(nearCourtRail(wx,wz)||nearBridgeRail(wx,wz))return false;
     if(dockAt(wx,wz)||bridgeAt(wx,wz)||islandProgress(wx,wz)<=.99)return true;
     if(coastProgress(wx,wz)>.99||nearGardenWall(wx,wz))return false;
@@ -159,7 +173,7 @@
     if (Math.abs(x - riverX(505)) <= 66 && y > 475 && y < 535) return bridgeHeight(x,y);
     return 0;
   }
-  const api = { FLAGPOLE,PAGODA,ISLAND,ISLAND2,ISLANDS,BRIDGE,HANDS,bridgeX,bridgeDeck,bridgeAt,PATH,COURT_RAIL,MAUSOLEUM,DOCKS,DOCK_Y,DOCK_HALF,BERTHS,BOAT_SEATS,BOARD_RANGE,DOCK_RANGE,BOAT_SPEED,islandHeight,islandProgress,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
+  const api = { GROVES,FLAGPOLE,PAGODA,ISLAND,ISLAND2,ISLANDS,BRIDGE,HANDS,bridgeX,bridgeDeck,bridgeAt,PATH,COURT_RAIL,MAUSOLEUM,DOCKS,DOCK_Y,DOCK_HALF,BERTHS,BOAT_SEATS,BOARD_RANGE,DOCK_RANGE,BOAT_SPEED,islandHeight,islandProgress,dockAt,sailable,canSailBetween,nearestBerth,WORLD,WALK_BOUNDS,COAST,coastShoreZ,coastProgress,coastHeight,onCoast,gardenWallSegments,ROOM_CAPACITY,WATCH_BENCHES,WATCH_SEATS, URN, COLORS, HALL,insideHall,SOFA_LAYOUT,SOFA_SEATS,SOFA_SEAT_HEIGHT,SOFA_SCALE_Y,SOFA_REACH,HALL_COLUMNS,HALL_ENTRY,sofaAt,sofaSeatAt,canWalkBetween,LOTUS_SEATS,POND_STEPS,lotusAt,pondStepAt,lotusHeight,riverX, bridgeHeight,validPosition, groundHeight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof window !== 'undefined' ? window : globalThis);

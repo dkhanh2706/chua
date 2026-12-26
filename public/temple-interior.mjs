@@ -1,21 +1,21 @@
+import {buildTempleDecor} from './temple-decor.mjs';
 import * as THREE from 'three';
 import {createTempleFloorGeometry} from './temple-floor.mjs';
 import {buildCircularHallShell} from './circular-temple.mjs';
-import { setupStatuePortraits } from './statue-portraits.mjs';
 
 export const HALL_RAISE=3.8;
 export const HALL_CEILING=10.3+HALL_RAISE;
 
 export function buildTempleInterior(parent,{lowPoly=false}={}){
   const root=new THREE.Group();root.name='warm-temple-interior';parent.add(root);
-  const materials=new Map(),cube=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,...(lowPoly?[14,10]:[28,20]));
+  const materials=new Map(),cube=new THREE.BoxGeometry(1,1,1),sphere=new THREE.SphereGeometry(1,...(lowPoly?[12,8]:[24,16]));
   const material=(color,extra={})=>{const key=color+JSON.stringify(extra);if(!materials.has(key))materials.set(key,new THREE.MeshStandardMaterial({color,roughness:.8,...extra}));return materials.get(key);};
   const part=(p,g,color,x,y,z,sx=1,sy=1,sz=1,extra={})=>{const m=new THREE.Mesh(g,material(color,extra));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m;};
   const box=(p,x,y,z,w,h,d,c)=>part(p,cube,c,x,y,z,w,h,d);
   const ball=(p,x,y,z,w,h,d,c,extra={})=>part(p,sphere,c,x,y,z,w,h,d,extra);
   const cyl=(p,x,y,z,rt,rb,h,c)=>part(p,new THREE.CylinderGeometry(rt,rb,h,lowPoly?24:40),c,x,y,z);
   const tube=(p,points,r,c)=>part(p,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a))),lowPoly?16:40,r,lowPoly?6:8,false),c,0,0,0);
-  const gold='#bd8c3f',goldLight='#d4ab60',wood='#523526',trim='#805333';
+  const gold='#b47c32',goldLight='#e3b878',wood='#523526',trim='#805333';
 
   const hall=window.HALL,radius=hall.radius/10,centerZ=(hall.y-350)/10;
   const entranceZ=(window.HALL_ENTRY.y-350)/10;
@@ -26,26 +26,27 @@ export function buildTempleInterior(parent,{lowPoly=false}={}){
     part(root,geometry,color,0,top,centerZ);
   };
   platform(radius+.4,1.02,1.02,'#626b63');platform(radius+.35,1.12,.1,'#ba9d73');
-  const floor=new THREE.Mesh(createTempleFloorGeometry(radius,entranceZ,centerZ),material('#b09a7b',{vertexColors:true,roughness:.94}));
+  const floor=new THREE.Mesh(createTempleFloorGeometry(radius,entranceZ,centerZ),material('#a47353',{vertexColors:true,roughness:.94}));
   floor.name='interior-square-floor';floor.receiveShadow=true;root.add(floor);
   buildCircularHallShell(root);
-  for(let i=0;i<6;i++)box(root,0,.1+i*.1,entranceZ+4.1-i*.68,(window.HALL_ENTRY.right-window.HALL_ENTRY.left)/10+2,.2+i*.2,.78,'#b4a084');
+  for(let i=0;i<6;i++)box(root,0,.1+i*.1,entranceZ+4.1-i*.68,(window.HALL_ENTRY.right-window.HALL_ENTRY.left)/10+2,.2+i*.2,.78,'#c8bfab');
   const entry=window.HALL_ENTRY,frontZ=(entry.y-350)/10;
   const doorway=new THREE.Group();doorway.name='open-temple-doorway';root.add(doorway);
   const halfOpening=(entry.right-entry.left)/20;
+  buildTempleDecor(root,frontZ,halfOpening);
   const archHalf=Math.sin(hall.entryAngle)*radius,openingTop=8.9;
   for(const side of [-1,1]){
     box(doorway,side*(halfOpening+.2),5.05,frontZ,.4,7.7,.85,wood);
     box(doorway,side*(halfOpening+.2),1.43,frontZ,.65,.46,1,'#9f8969');
     const sideWidth=archHalf-halfOpening;
-    box(doorway,side*(halfOpening+sideWidth/2),(1.2+openingTop)/2,frontZ,sideWidth,openingTop-1.2,.52,'#743b2d');
+    box(doorway,side*(halfOpening+sideWidth/2),(1.2+openingTop)/2,frontZ,sideWidth,openingTop-1.2,.52,'#a73722');
     box(doorway,side*(halfOpening+sideWidth*.66),5.1,frontZ+.3,.055,5.9,.07,gold);
   }
   box(doorway,0,openingTop+.12,frontZ,halfOpening*2+.9,.46,.88,wood);
-  box(doorway,0,(openingTop+.35+HALL_CEILING)/2,frontZ,archHalf*2,HALL_CEILING-openingTop-.35,.52,'#743b2d');
+  box(doorway,0,(openingTop+.35+HALL_CEILING)/2,frontZ,archHalf*2,HALL_CEILING-openingTop-.35,.52,'#a73722');
   // The threshold stays level with the hall floor so walking never catches on it.
   box(doorway,0,1.14,frontZ,halfOpening*2,.12,1,'#ba9d73');
-  box(root,0,5.5,-26.42,16,7.7,.15,'#493527');
+  box(root,0,5.5,-26.42,16,7.7,.15,'#602328');
   for(const x of [-8.2,8.2])box(root,x,5.5,-26.2,.18,8,.18,trim);
   for(const y of [1.55,9.45])box(root,0,y,-26.2,16.6,.15,.18,trim);
   // Opaque circular ceiling with radial beams joining the column ring.
@@ -111,17 +112,17 @@ export function buildTempleInterior(parent,{lowPoly=false}={}){
   }
   ball(faceDetails,0,4.02,.65,.1,.2,.12,goldLight);
   tube(faceDetails,[[-.19,3.8,.59],[0,3.77,.65],[.19,3.8,.59]],.022,'#916131');
-  ball(statue,0,4.88,.01,.52,.32,.5,'#695039');ball(statue,0,5.17,.01,.25,.24,.24,gold);
+  ball(statue,0,4.88,.01,.52,.32,.5,'#403231');ball(statue,0,5.17,.01,.25,.24,.24,gold);
+  const curl=new THREE.IcosahedronGeometry(1,0);
   for(let i=0;i<70;i++){
     const a=i*2.39996,t=(i+.5)/70,y=4.42+t*.55,r=.65*Math.sqrt(Math.max(0,1-((y-4.12)/.91)**2));
-    ball(statue,Math.cos(a)*r,y,Math.sin(a)*r,.075,.075,.075,'#795a32');
+    part(statue,curl,'#544132',Math.cos(a)*r,y,Math.sin(a)*r,.09,.09,.09);
   }
   for(let i=0;i<6;i++)tube(statue,[[-.88+i*.19,3.04,.48],[-.92+i*.21,2.6,.63],[-.7+i*.23,2,.75],[-.3+i*.22,1.19,.99]],.025,'#a57436');
   const halo=part(statue,new THREE.TorusGeometry(2.88,.065,12,96),goldLight,0,2.98,-.88,1,1,1,{emissive:'#b57a29',emissiveIntensity:.45});
   part(statue,new THREE.CircleGeometry(2.8,96),'#93652f',0,2.98,-.94,1,1,1,{emissive:'#75421c',emissiveIntensity:.25});
   const secondStatue=statue.clone(true);secondStatue.position.x=3.15;altar.add(secondStatue);
   const statues=[statue,secondStatue];
-  setupStatuePortraits(statues);
   for(const x of [-5.1,5.1]){
     cyl(altar,x,2.65,-21.5,.48,.34,.36,gold);ball(altar,x,3.22,-21.5,.44,.55,.44,'#967552');
     for(let i=0;i<5;i++){const a=i*2.4;tube(altar,[[x,3.4,-21.5],[x+Math.cos(a)*.3,4.2,-21.5+Math.sin(a)*.3]],.025,'#687049');ball(altar,x+Math.cos(a)*.3,4.2,-21.5+Math.sin(a)*.3,.24,.22,.22,'#d2b183');}
@@ -145,6 +146,6 @@ export function buildTempleInterior(parent,{lowPoly=false}={}){
     if(lowPoly)continue;
     const light=new THREE.PointLight('#ffc383',22.4,16,1.6);light.position.set(x,7.8,z);root.add(light);lights.push(light);
   }
-  const altarLight=new THREE.PointLight('#ffd698',lowPoly?110:80,lowPoly?26:17,1.5);altarLight.position.set(0,6.7,-18.5);root.add(altarLight);lights.push(altarLight);
+  const altarLight=new THREE.PointLight('#ffd698',lowPoly?72:66,lowPoly?26:17,1.5);altarLight.position.set(0,6.7,-18.5);root.add(altarLight);lights.push(altarLight);
   return{root,ceiling,doorway,fans,lights,statue,statues,floor,seats,update(time){fans.forEach((fan,i)=>fan.rotation.y=time*(1.65+i*.08));}};
 }

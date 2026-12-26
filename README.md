@@ -13,11 +13,20 @@ npm install
 npm start
 ```
 
-Mở **http://localhost:3000**. Mỗi tab là một người chơi. Người thứ 6 sẽ được báo sân đã đủ người.
+Mở **http://localhost:3000**. Mỗi tab là một người chơi. Người thứ 7 sẽ được báo sân đã đủ người.
 
 Bạn bè cùng Wi-Fi có thể mở `http://<IP-máy-chạy-server>:3000`. Nếu không kết nối được, cho phép Node.js qua Windows Firewall trong mạng riêng.
 
 ## Cách chơi
+
+### Chụp ảnh và đổi khung cảnh
+
+- Trên điện thoại, vào **Tùy chọn**. Trên máy tính, các nút nằm ngay dưới nhóm góc nhìn.
+- Chọn **Hoàng hôn** để ngắm nắng chiều và mặt biển phản chiếu sắc cam. Bấm lại để trở về ban ngày, hoặc chọn **Sang đêm** để xem đom đóm trong vườn. **Mưa nhẹ** bật tắt độc lập và dừng khi vào chính điện. Mỗi trình duyệt ghi nhớ lựa chọn riêng.
+- Đến gần bạn bè rồi chọn **Chụp ảnh** hoặc nhấn **P**. Khung hình tự gom những người đứng gần, ẩn tên và toàn bộ nút. Kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng. Chạm màn hình, bấm chuột hoặc nhấn **Space** để chụp.
+- Chọn **Tải ảnh PNG** để lưu vào máy, **Chụp lại** để chỉnh khung hoặc **Về sân** để chơi tiếp. Trên máy tính, **Esc** cũng thoát chế độ ảnh. Ảnh chỉ được tạo trên thiết bị của người chụp.
+
+### Nhân vật và hoạt động
 
 - Nhập **chồn** vào ô **Mã nhân vật** để chọn **Doraemon 3D**: thân xanh tròn, mặt và bụng trắng, mũi đỏ, chuông vàng, túi trước bụng và đuôi đỏ. Có thể xoay xem trước, đi lại, ngồi thiền, cúi lạy, thắp nhang và dùng chổi như các nhân vật khác. Xóa mã để trở về nhân vật thường; mã **tom** vẫn dùng được.
 
@@ -29,7 +38,7 @@ Bạn bè cùng Wi-Fi có thể mở `http://<IP-máy-chạy-server>:3000`. Nế
 - Nhập mã nhân vật (nếu có) ở đầu trang, chọn quần áo/phụ kiện rồi bấm **Tiếp theo**. Khung nhập tên hiện ra: điền tên rồi bấm **Ghé vào chùa**. Có thể quay lại sửa nhân vật mà vẫn giữ các lựa chọn và tên đã nhập. Trên điện thoại, nút **Tiếp theo** luôn nằm ở cuối màn hình; vuốt dọc trên nhân vật để cuộn trang, kéo ngang để xoay.
 - Nhập **tom** vào ô **Mã nhân vật** trước khi vào để dùng Tom 3D: lông xám, tai hồng, mắt vàng, bàn tay và bàn chân trắng, đuôi dài. Xem trước và thử hoạt ảnh ngay tại màn hình chọn nhân vật. Để trống mã để dùng nhân vật thường; Tom có cùng chức năng và quy tắc di chuyển.
 - Bấm **Trò chuyện** khi ở trong chùa để gửi tin tới mọi người cùng phòng. Nhấn Enter hoặc **Gửi**, bấm **×** hoặc Escape để đóng. Nút báo số tin chưa đọc khi khung đóng. Mỗi tin tối đa 300 ký tự, cách nhau ít nhất 0,8 giây; giữ 50 tin gần nhất và xóa khi người cuối cùng rời phòng. Gõ chat sẽ dừng di chuyển và không kích hoạt phím hành động.
-- **Trên điện thoại (thiết bị chơi chính):** giữ và kéo cần tròn bên trái để đi, vuốt lên cảnh bằng ngón còn lại để nhìn quanh. Thả cần hoặc xoay màn hình sẽ dừng di chuyển. **Phước và nhang** nằm cùng hàng phía trên; các nút **Ngồi thiền, Cúi lạy, Thắp nhang** ở cuối màn hình, thao tác chổi và mua nhang hiện gần vùng ngón tay bên phải. **Tùy chọn** mở camera, ngày/đêm, **Mời bạn** và **Hướng dẫn**. Bảng mua nhang dùng ba hàng tên, số lượng và giá dễ đọc. Giao diện hỗ trợ màn hình dọc, ngang và vùng an toàn quanh tai thỏ, giữ nguyên chất lượng 3D.
+- **Chơi trên điện thoại** — Xoay ngang màn hình khi vào sân. Nếu máy không tự xoay, hãy tắt khóa xoay màn hình. Kéo cần bên trái để đi, dùng ngón còn lại vuốt để nhìn quanh hoặc bấm nút. Thả cần để dừng. Các nút lấy chổi, mua nhang, thắp nhang và lên thuyền hiện khi bạn đến gần. Bấm **Tùy chọn** ở góc trên bên phải để đổi góc nhìn, chuyển ngày đêm, mời bạn hoặc xem hướng dẫn.
 - **WASD / mũi tên:** đi theo hướng camera. **Chạm / bấm lên sân:** tự đi tới điểm đã chọn, tìm đường vòng hồ và qua cầu.
 - **Qua cầu trên điện thoại:** dùng cần di chuyển để đi lên cầu cong mặt gỗ; tầm mắt tự nâng lên và hạ xuống theo mặt cầu. Lan can hai bên giữ lối đi. Bờ sông có đá xen cỏ thủy sinh, nước gợn và chảy từ thác ra ngoài khuôn viên.
 - **Kéo chuột / kéo một ngón:** xoay góc nhìn. **Cuộn chuột / chụm hai ngón:** phóng gần / thu xa. Có các nút `+`, `−` trên màn hình.
@@ -45,12 +54,13 @@ Bạn bè cùng Wi-Fi có thể mở `http://<IP-máy-chạy-server>:3000`. Nế
 - **Bảng cổng chùa:** tấm bảng gỗ chữ vàng **KHU TỰ TRỊ PHÚ GIÁO** treo dưới xà ngang giữa cổng tam quan, hướng ra ngoài.
 - **Chích điện:** ô **Chích điện** luôn hiện cạnh số nhang; bấm để cầm hoặc cất cây chích điện (cầm một món một lúc, cầm chích điện thì chổi tự cất và ngược lại). Đến gần người khác trong tầm ngắn bằng chổi sẽ hiện nút **Chích**. Trúng người: người chích mất **2 phước lành**; người bị chích có tia điện quanh người, ngã xuống rồi tự đứng dậy, cả quá trình **2 giây**, trong lúc đó không thể di chuyển, chích hay đánh lại (cũng không bị chích tiếp ngay). Người đang ngồi ghế chỉ bị giật mình, không ngã. Máy chủ kiểm tra khoảng cách, vật cản và thời gian chờ giữa hai lần chích.
 - **Du thuyền và đảo:** ra cổng chùa, đi ra cuối bến gỗ rồi bấm **Lên thuyền** (B). Du thuyền chung của cả sân có **6 chỗ**: người lên đầu tiên cầm lái bằng WASD hoặc cần điều khiển, người sau ngồi ghế khách. Lái sang đảo thứ hai phía trước, nơi có Lăng Chủ tịch Hồ Chí Minh với quảng trường, bồn hoa và hàng cây, ghé sát bến rồi bấm **Lên bờ**. Trước lăng có quảng trường nhỏ với cột cờ: lại gần cột cờ rồi bấm **Nghiêm** để đứng nghiêm chào cờ, bấm **Nghỉ** hoặc bước đi để thôi. Góc nhìn tự quay về phía đảo khi lên thuyền và về phía lăng khi lên bờ. Người lái rời thuyền hoặc thoát game thì khách kế tiếp cầm lái; thuyền không còn ai sẽ về bến gần nhất.
+- **Cầu Vàng và Chùa Một Cột** — Đi vòng qua Lăng Bác đến lối mở trên lan can. Khi đứng trên cầu, chọn **Toàn cảnh** để nhìn cả hai bàn tay đá từ bên hông. Qua cầu, đi theo lối hoa tới Chùa Một Cột.
 - **Quét lá:** khi cầm chổi, đứng gần một đám lá dưới cây để nút **Quét lá** hiện ra rồi chạm vào. Mỗi đám lá được dọn cộng **1 điểm Phước lành**; quét chỗ trống không cộng điểm. Lá rơi liên tục từ tán cây; quét xong khoảng **3 giây** lại có đám lá mới để quét. Mọi người cùng thấy lá đã được dọn. Điểm tính riêng trong lượt ghé chùa hiện tại và đặt lại khi rời sân hoặc mất phiên kết nối.
 - **Var nhau (G):** nút **Var nhau** luôn hiện khi cầm chổi. Chạm nút hoặc bấm **G** để **tay phải** giơ chổi qua vai rồi **bổ mạnh xuống phía trước**, đà chổi kéo chéo sang trái rồi mới thu về. Nhân vật cầm chổi ở **đầu cán** (không cầm giữa cán). Chổi kiểm tra va chạm ở nhịp đi qua phía trước, trong tầm 40 px; người kia có thể né và không cần cầm chổi. **Chỉ khi trúng người, người vung chổi mất 1 phước lành** (có thể âm); vung hụt không mất điểm, người bị chạm không mất điểm. **Người bị đánh trúng té ngã 1,8 giây**: nằm choáng (có sao quay trên đầu), không di chuyển, không ngồi/lạy và không var lại được cho tới khi đứng dậy; đang nằm thì không bị đánh tiếp, và có thêm 0,5 giây để né sau khi dậy. Người đang ngồi ghế chỉ giật mình, không ngã. Mọi người thấy cùng động tác và kết quả. Mỗi lần cách nhau ít nhất 1,4 giây, không đánh xuyên tường hoặc qua nước.
 
 Sân dùng sáu cột đèn thân thép mạ kẽm, cần cong và đầu đèn LED theo dáng đèn đường Việt Nam. Thao tác chổi được thiết kế cho điện thoại: di chuyển bằng cần tròn và chạm nút hiện ra khi đến gần, không cần bàn phím.
 
-Âm thanh suối, chim và chuông được tạo bằng Web Audio API. Thế giới 3D dựng bằng **Three.js / WebGL**, dùng mô hình tạo từ mã nguồn: chính điện hai tầng mái cong, tượng Phật, cổng, cây, suối, hồ sen, cầu đá và nhân vật có hoạt ảnh. Three.js được phát trực tiếp từ server của dự án, không phụ thuộc CDN. Các ảnh chân dung nhỏ dùng Canvas 2D. Font Google Fonts có font dự phòng khi không có mạng.
+Âm thanh suối, chim và chuông được tạo bằng Web Audio API. Thế giới 3D dựng bằng **Three.js / WebGL**, dùng mô hình tạo từ mã nguồn: chính điện ba tầng mái cong, hai tượng Phật 3D, cổng, cây, suối, hồ sen, Cầu Vàng và nhân vật có hoạt ảnh. Three.js được phát trực tiếp từ server của dự án, không phụ thuộc CDN. Các ảnh chân dung nhỏ dùng Canvas 2D. Font Google Fonts có font dự phòng khi không có mạng.
 
 Thiết kế nhân vật áp dụng phong cách chibi và tinh thần hoạt ảnh trong tài liệu `nhan-vat-chua-online.md` vào mô hình **3D**, theo lựa chọn giữ hai nhân vật nam/nữ và bộ tùy chỉnh. Đầu chiếm khoảng 40% chiều cao, khuôn mặt hiền, viền mảnh cùng tông, thân áo là bề mặt cong liền có cổ/nếp vải. Các chuỗi xương và trọng số chuyển tiếp giữ khuỷu/gối liền khi gập; độ cao cơ thể được hiệu chỉnh theo đáy giày để chân không chìm xuống sàn.
 
@@ -82,12 +92,16 @@ Không đặt `ROOM_PASSWORD` thì không cần mật khẩu. Không đưa mật
 
 Dự án cần dịch vụ chạy **Node.js lâu dài và hỗ trợ WebSocket**, ví dụ Render hoặc Railway. Không triển khai thư mục `public` riêng lên hosting tĩnh vì sẽ mất phần chơi chung.
 
-Đã cấu hình sẵn **Render Free, vùng Singapore, Node.js 22, một instance** trong `render.yaml`. Server lắng nghe `0.0.0.0` và tự nhận cổng `PORT` do Render cấp; không cần sửa URL kết nối Socket.IO.
+Dịch vụ hiện tại dùng mã từ [dkhanh2706/chua](https://github.com/dkhanh2706/chua). Trong **Settings → Build & Deploy** của dịch vụ, liên kết GitHub với nhánh **main** và chọn **Auto-Deploy → On Commit**. Khi đã liên kết, mỗi lần `git push origin main` sẽ kích hoạt một lượt triển khai. Theo dõi commit và trạng thái **Live** trong **Events**. [Hướng dẫn tự triển khai của Render](https://render.com/docs/deploys).
+
+### Tạo dịch vụ mới khi cần
+
+Cấu hình Blueprint trong `render.yaml` dùng nhánh **main**, `autoDeployTrigger: commit`, gói **Starter**, vùng Singapore, Node.js 22 và một instance. Server lắng nghe `0.0.0.0` và tự nhận cổng `PORT` do Render cấp; không cần sửa URL kết nối Socket.IO.
 
 1. Tạo repository trên GitHub và đưa mã nguồn lên, gồm `public/`, `server.js`, `package.json`, `package-lock.json`, `.node-version` và `render.yaml`. Bỏ qua `node_modules`, `.env` và ảnh kiểm thử theo `.gitignore`.
 2. Đăng nhập [Render Dashboard](https://dashboard.render.com/), chọn **New → Blueprint**.
 3. Kết nối tài khoản GitHub, chọn repository và nhánh chứa dự án. Render sẽ đọc `render.yaml` ở thư mục gốc.
-4. Kiểm tra dịch vụ `chua-online`, gói **Free**, vùng **Singapore**, rồi chọn **Deploy Blueprint**. Không chọn Static Site vì dự án cần server để chơi chung.
+4. Kiểm tra dịch vụ `chua-online`, gói **Starter**, vùng **Singapore**, rồi chọn **Deploy Blueprint**. Không chọn Static Site vì dự án cần server để chơi chung.
 5. Khi dịch vụ báo **Live**, mở đường dẫn HTTPS do Render cấp. Có thể kiểm tra `/api/status`: kết quả ban đầu có `online: 0`, `capacity: 6`.
 6. Mở cùng đường dẫn trên hai điện thoại hoặc hai trình duyệt và vào sân để kiểm tra chơi chung, rồi gửi đường dẫn cho bạn bè.
 
@@ -97,7 +111,9 @@ Nếu tạo **New → Web Service** thủ công, dùng các giá trị sau:
 |---|---|
 | Language / Runtime | Node |
 | Region | Singapore |
-| Instance Type | Free |
+| Instance Type | Starter |
+| Branch | main |
+| Auto-Deploy | On Commit |
 | Build Command | `npm ci --omit=dev` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/status` |

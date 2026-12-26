@@ -1,3 +1,5 @@
+import {Details} from './ornaments.mjs';
+import {flowerBorder} from './groves.mjs';
 import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 
@@ -10,7 +12,7 @@ function stoneTexture(){
   let patch=0;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     if(x%8===0)patch=random()*30;
-    const value=x<1||y<2?150:212+patch+random()*13,i=(y*w+x)*4;
+    const value=x<1||y<1?170:214+patch*.45+random()*26+5*Math.sin((x+y)*.27),i=(y*w+x)*4;
     data[i]=data[i+1]=data[i+2]=value;data[i+3]=255;
   }
   const texture=new THREE.DataTexture(data,w,h);
@@ -30,9 +32,9 @@ function stoneBox(w,h,d){
 
 function lettering(){
   const canvas=document.createElement('canvas');canvas.width=1440;canvas.height=176;
-  const c=canvas.getContext('2d');c.fillStyle='#6e2a26';c.textAlign='center';c.textBaseline='middle';
-  c.font='700 42px Arial, sans-serif';c.letterSpacing='8px';c.fillText('CHỦ TỊCH',720,42);
-  c.font='700 84px Arial, sans-serif';c.letterSpacing='6px';c.fillText('HỒ - CHÍ - MINH',720,116,780);
+  const c=canvas.getContext('2d');c.fillStyle='#651f17';c.textAlign='center';c.textBaseline='middle';
+  c.font='800 53px Arial, sans-serif';c.letterSpacing='8px';c.fillText('CHỦ TỊCH',720,40);
+  c.font='800 93px Arial, sans-serif';c.letterSpacing='6px';c.fillText('HỒ - CHÍ - MINH',720,119,915);
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;
   return texture;
 }
@@ -45,7 +47,7 @@ export function buildMausoleum(parent){
   const paint=(color,stone=false)=>{
     const key=color+stone;
     // The front faces away from the sun, so a little self-light stands in for the open sky.
-    if(!materials.has(key))materials.set(key,new THREE.MeshStandardMaterial({color,map:stone?map:null,emissive:color,emissiveMap:stone?map:null,emissiveIntensity:.3,roughness:stone?.7:.85}));
+    if(!materials.has(key))materials.set(key,new THREE.MeshStandardMaterial({color,map:stone?map:null,emissive:color,emissiveMap:stone?map:null,emissiveIntensity:stone?.19:.21,roughness:stone?.7:.85}));
     return materials.get(key);
   };
   const add=(group,geometry,material,x,y,z,sx=1,sy=1,sz=1)=>{
@@ -56,7 +58,7 @@ export function buildMausoleum(parent){
     const m=add(walls,stoneBox(X(right)-X(left),Y(top)-Y(bottom),near-far),paint(color,true),(X(left)+X(right))/2,(Y(top)+Y(bottom))/2,(near+far)/2);
     m.castShadow=true;return m;
   };
-  const dark='#647674',darker='#46514f',light='#d3dacd',red='#8d5a53';
+  const dark='#829292',darker='#566264',light='#ede8dc',red='#975048';
 
   // Three stepped granite tiers, the lowest split around the doorway.
   slab(dark,110,632,695,970,0,-28);slab(dark,977,1495,695,970,0,-28);slab(dark,632,977,695,806,0,-28);
@@ -79,23 +81,62 @@ export function buildMausoleum(parent){
   const flare=stoneBox(X(1214)-X(388),Y(180)-Y(268),21.6),p=flare.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)<0){p.setX(i,p.getX(i)*(758/826));p.setZ(i,p.getZ(i)*(18.8/21.6));}
   flare.computeVertexNormals();
-  add(walls,flare,paint('#c4cec2',true),X(801),(Y(180)+Y(268))/2,-14).castShadow=true;
-  slab('#a9b7ae',471,1132,168,181,-4,-24);slab('#c4cec2',561,1040,143,170,-5,-23);
+  add(walls,flare,paint('#d4d6ce',true),X(801),(Y(180)+Y(268))/2,-14).castShadow=true;
+  slab('#a9b7ae',471,1132,168,181,-4,-24);slab('#d4d6ce',561,1040,143,170,-5,-23);
   if(typeof document!=='undefined'){
     const tilt=Math.atan2(1.4,Y(180)-Y(268));
-    const name=add(root,new THREE.PlaneGeometry(20,Math.hypot(1.4,Y(180)-Y(268))),new THREE.MeshStandardMaterial({map:lettering(),transparent:true,roughness:.6}),0,(Y(180)+Y(268))/2,-3.83);
+    const name=add(root,new THREE.PlaneGeometry(20,Math.hypot(1.4,Y(180)-Y(268))),new THREE.MeshBasicMaterial({map:lettering(),transparent:true,depthWrite:false,toneMapped:false}),0,(Y(180)+Y(268))/2,-3.83);
     name.rotation.x=tilt;name.name='mausoleum-lettering';
   }
 
   // Platform, front steps and wooden doors.
   slab('#3d4745',110,1495,968,1030,1.6,-.1);
   for(let i=0;i<5;i++)slab(i%2?'#566260':'#788481',580,1038,980+i*10,1030,2.1+i*.5,1.5);
-  const box=new THREE.BoxGeometry(1,1,1),ball=new THREE.IcosahedronGeometry(1,1),post=new THREE.CylinderGeometry(1,1,1,10);
+  const box=new THREE.BoxGeometry(1,1,1),ball=new THREE.IcosahedronGeometry(1,0),post=new THREE.CylinderGeometry(1,1,1,10);
   for(const side of [-1,1]){
     add(root,box,paint('#8e4a24'),X(805)+side*1.22,(Y(828)+Y(968))/2,-2.85,2.36,Y(828)-Y(968),.25);
     for(const y of [Y(865),Y(935)])add(root,box,paint('#6d3417'),X(805)+side*1.22,y,-2.7,1.5,1.5,.1);
     add(root,ball,paint('#d4aa52'),X(805)+side*.25,Y(900),-2.65,.1,.1,.1);
   }
+
+  const detail=new Details(root);
+  // Broad stone cornices, recessed vents and bronze door surrounds.
+  for(const [y,w,z,t] of [[1.72,38.5,1.62,.18],[9.32,39,.3,.24],[10.94,32.1,-1.85,.16],[12.15,24.7,-3.45,.2],[20.65,21.6,-4.65,.18],[23.65,23.3,-3.13,.16]]){
+    detail.box('#b0bcb7',0,y,z,w,t,.46);
+    detail.box('#414e51',0,y-t*.78,z-.04,w,t*.48,.42);
+  }
+  for(const px of [459.5,600.5,734,868.5,1002.5,1143]){
+    const x=X(px),width=px===459.5||px===1143?1.49:1.1;
+    for(const y of [12.38,20.43]){
+      detail.box('#e3e1d4',x,y,-5.72,width+.28,.38,1.82);
+      detail.box('#95a39f',x,y+(y<15?.22:-.22),-5.72,width+.14,.07,1.66);
+    }
+    detail.box('#fff1da',x-width*.38,16.44,-4.982,.09,7.66,.046);
+    detail.box('#ffdf99',x,12.63,-4.9,width*.77,.1,.18,0,'paper');
+  }
+  for(const s of [-1,1]){
+    for(let i=0;i<11;i++)detail.box('#7a8986',s*16.98,1.96+.17*i,.1,3.42,.075,.13);
+    detail.box('#384748',s*5.05,3.92,.05,.48,4.78,.21);
+    detail.box('#a38252',s*3.19,3.89,-2.55,.092,4.08,.12);
+    for(const y of [2.64,4.57]){
+      for(const edge of [-1,1]){
+        detail.box('#bb8345',X(805)+s*1.22+edge*.88,y,-2.617,.063,1.76,.05);
+        detail.box('#bb8345',X(805)+s*1.22,y+edge*.85,-2.617,1.8,.059,.05);
+      }
+    }
+    for(let j=0;j<5;j++){
+      const y=Y(980+j*10),z=2.1+j*.5;
+      detail.box('#d9d9cd',s*3.31,y,z-.06,6.35,.06,.13);
+      detail.box('#a2aca9',s*6.82,y/2+.12,z-.22,.55,y+.24,.53);
+    }
+    flowerBorder(detail,s*12.9,5.56,12.3,0,s+152,['#ec3028','#ff6952','#f6be35']);
+    detail.box('#c2c9bf',s*12.9,.16,6.09,12.62,.32,.15);
+    for(let j=0;j<7;j++)detail.box('#f8c379',s*(5.7+2*j),1.88,1.65,.42,.12,.16,0,'paper');
+  }
+  detail.box('#324143',0,6.45,.13,10.6,.31,.46);
+  detail.box('#b59a6d',0,6.25,.13,10.6,.085,.35);
+  detail.box('#fff3cf',0,6.1,-1.58,7.95,.08,.2,0,'paper');
+  detail.finish();
 
   // Honour guards in white.
   for(const [px,py,z] of [[718,968,.7],[886,968,.7],[110,975,1]]){
@@ -105,7 +146,7 @@ export function buildMausoleum(parent){
       add(root,box,white,x+side*.43,y+1.47,z,.15,.82,.19);
     }
     add(root,box,white,x,y+1.5,z,.64,.82,.34);add(root,box,paint('#b3342c'),x,y+1.13,z,.66,.08,.36);
-    add(root,ball,skin,x,y+2.12,z,.22,.25,.22);add(root,post,white,x,y+2.37,z,.27,.14,.27);
+    add(root,new THREE.SphereGeometry(1,12,8),skin,x,y+2.12,z,.22,.25,.22);add(root,box,paint('#5f3629'),x,y+2.26,z+.14,.45,.065,.31);add(root,post,white,x,y+2.37,z,.27,.14,.27);
   }
 
   // Wreaths with red sashes, and white flower urns beside the doors.
@@ -140,7 +181,7 @@ export function buildMausoleum(parent){
     add(root,box,paint('#74332b'),x,.22,4.2,width,.44,2.2);add(root,box,paint('#376631'),x,.58,4.2,width-.15,.35,2);
     const spread=(y,rise)=>()=>[x+(random()-.5)*(width-.4),y+random()*rise,3.3+random()*1.8];
     scatter(120,paint('#4a7d35'),[.3,.12,.22],spread(.55,.2));
-    scatter(380,paint('#f6d22c'),[.13,.11,.13],spread(.82,.3));
+    scatter(250,paint('#f6d22c'),[.18,.13,.17],spread(.82,.3));
   }
 
   // Clipped bonsai in white porcelain tubs.
@@ -150,7 +191,7 @@ export function buildMausoleum(parent){
     for(const trim of [.16,1.1])add(root,box,paint('#43605c'),x,y+trim,z,2.46,.09,1.31);
     add(root,box,paint('#43605c'),x,y+.62,z+.64,.9,.25,.04);
     add(root,post,paint('#5d4632'),x,y+2.4,z,.17,2.4,.17).rotation.z=px<800?-.07:.07;
-    for(const [dx,dy,rx] of [[0,4,.9],[-.75,3.05,.85],[.8,2.75,.9],[-.45,2.05,1],[.5,1.7,.75]])scatter(90,paint('#5c8a3c'),[.2,.12,.2],dome(x+dx,y+dy,z,rx,rx*.38,rx*.7));
+    for(const [dx,dy,rx] of [[0,4,.9],[-.75,3.05,.85],[.8,2.75,.9],[-.45,2.05,1],[.5,1.7,.75]])scatter(48,paint('#5c8a3c'),[.2,.12,.2],dome(x+dx,y+dy,z,rx,rx*.38,rx*.7));
   }
   return root;
 }

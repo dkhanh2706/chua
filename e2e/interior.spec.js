@@ -23,9 +23,11 @@ for(const mobile of [false,true])test(`warm temple interior, fans and indoor inc
     const before=await page.evaluate(()=>{const v=window.interiorQA;v.yaw=-.43;v.pitch=.65;return{fan:v.interior.fans[0].rotation.y,ambient:v.daylight.intensity,floor:v.interior.floor.geometry.userData.tileCount,sofas:v.interior.seats.children.filter(o=>o.name==='three-seat-sofa').length,urnY:v.urn.position.y};});
     expect(before.ambient).toBeLessThan(mobile?1.3:.65);expect(before.floor).toBeGreaterThan(200);expect(before.sofas).toBe(6);expect(before.urnY).toBe(1.2);
     expect(await page.evaluate(()=>window.interiorQA.interior.statues.length)).toBe(2);
-    await expect.poll(()=>page.evaluate(()=>window.interiorQA.interior.statues.map(s=>s.getObjectByName('statue-portrait').visible))).toEqual([true,true]);
-    const portraits=await page.evaluate(()=>window.interiorQA.interior.statues.map(s=>({source:s.getObjectByName('statue-portrait').userData.portraitSource,sculpted:s.getObjectByName('sculpted-face').visible,imageWidth:s.getObjectByName('statue-portrait').material.map.image.width})));
-    expect(portraits.map(p=>p.source)).toEqual(['/picture/hue.jpg','/picture/ngan.jpg']);expect(portraits.every(p=>!p.sculpted&&p.imageWidth>100)).toBe(true);
+    const faces=await page.evaluate(()=>window.interiorQA.interior.statues.map(s=>({
+      photo:!!s.getObjectByName('statue-portrait'), sculpted:s.getObjectByName('sculpted-face').visible
+    })));
+    expect(faces).toEqual(Array(2).fill({photo:false,sculpted:true}));
+    expect(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.includes('/picture/')))).toBe(false);
     await expect(page.locator('#statue-portraits-open')).toHaveCount(0);await expect(page.locator('#statue-portraits')).toHaveCount(0);
     for(const pitch of [-.4,1.15]){
       await page.evaluate(pitch=>{const v=window.interiorQA;v.pitch=pitch;v.zoom=1.6;v.yaw=Math.PI;},pitch);
@@ -43,9 +45,11 @@ for(const mobile of [false,true])test(`warm temple interior, fans and indoor inc
     await page.evaluate(()=>{const v=window.interiorQA;v.pitch=.65;v.zoom=1;v.yaw=-.43;});
     await page.waitForTimeout(300);expect(await page.evaluate(()=>window.interiorQA.interior.fans[0].rotation.y)).toBeGreaterThan(before.fan);
     await page.screenshot({path:`test-results/interior-${mobile?'mobile':'desktop'}.png`});
+    // Lit sticks remain for five minutes across browser contexts.
+    const existing=await page.evaluate(()=>[...window.interiorQA.incense.keys()]);
     await page.locator('#incense').click();
-    await expect.poll(()=>page.evaluate(()=>window.interiorQA.incense.size)).toBe(1);
-    const stick=await page.evaluate(()=>{const v=window.interiorQA,g=[...v.incense.values()][0];return{parent:g.parent.name,sand:g.position.y,tip:g.userData.ember.position.y};});
+    await expect.poll(()=>page.evaluate(()=>window.interiorQA.incense.size)).toBe(existing.length+1);
+    const stick=await page.evaluate(ids=>{const v=window.interiorQA,g=[...v.incense].find(([id])=>!ids.includes(id))[1];return{parent:g.parent.name,sand:g.position.y,tip:g.userData.ember.position.y};},existing);
     expect(stick.parent).toBe('indoor-incense-burner');expect(stick.sand).toBeCloseTo(1.46);expect(stick.tip).toBeGreaterThan(.9);
     await page.waitForTimeout(1600);
     if(!mobile){
@@ -57,7 +61,7 @@ for(const mobile of [false,true])test(`warm temple interior, fans and indoor inc
       const v=window.interiorQA,draw=v.renderer.render.bind(v.renderer);
       v.renderer.render=(scene,camera)=>{if(scene===v.scene){camera.fov=mobile?75:47;camera.updateProjectionMatrix();camera.position.set(0,6.8,mobile?-7:-12.5);camera.lookAt(0,5.5,-23);}draw(scene,camera);};
     },mobile);
-    await page.waitForTimeout(200);await page.screenshot({path:`test-results/fixed-statue-portraits-${mobile?'mobile':'desktop'}.png`});
+    await page.waitForTimeout(200);await page.screenshot({path:`test-results/sculpted-statues-${mobile?'mobile':'desktop'}.png`});
     expect(errors).toEqual([]);
   }finally{await context.close();}
 });

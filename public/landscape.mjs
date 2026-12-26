@@ -18,7 +18,8 @@ function surfaceGeometry(rows,columns,point){
 }
 
 export class GardenLandscape{
-  constructor(parent,night={value:0}){
+  constructor(parent,night={value:0},lowPoly=false){
+    this.lowPoly=lowPoly;
     this.root=new THREE.Group();this.root.name='garden-landscape';parent.add(this.root);
     this.time={value:0};this.night=night;this.buildPaving();this.buildMountain();this.buildWater();
   }
@@ -73,7 +74,7 @@ export class GardenLandscape{
       stones.push({x,y:.2,z,sx:.65+random()*.65,sy:.45+random()*.6,sz:.65+random()*.65,angle:random()*6});
     }
     const rocks=new THREE.InstancedMesh(rockGeo,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true}),stones.length);
-    const caps=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:'#667b43',roughness:1}),moss.length);
+    const caps=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,this.lowPoly?0:1),new THREE.MeshStandardMaterial({color:'#667b43',roughness:1}),moss.length);
     for(const [mesh,parts] of [[rocks,stones],[caps,moss]]){
       parts.forEach((r,i)=>{dummy.position.set(r.x,r.y,r.z);dummy.rotation.set(.03,r.angle,.025);dummy.scale.set(r.sx,r.sy,r.sz);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);if(mesh===rocks)mesh.setColorAt(i,new THREE.Color().setHSL(.46+random()*.04,.07+random()*.06,.43+random()*.14));});
       mesh.castShadow=true;mesh.receiveShadow=true;mesh.computeBoundingSphere();this.root.add(mesh);
@@ -96,7 +97,7 @@ export class GardenLandscape{
     for(let i=0;i<pos.count;i++){const z=pos.getZ(i);slopes.push(Math.min(1,Math.abs(cascadeHeight(z+.05)-cascadeHeight(z-.05))/.1));}
     fallGeometry.setAttribute('aCascade',new THREE.Float32BufferAttribute(slopes,1));
     this.fall=new THREE.Mesh(fallGeometry,this.waterMaterial());this.fall.name='summit-to-river-waterfall';this.root.add(this.fall);
-    this.riverGarden=new RiverGarden(this.root,this.time,this.night);
+    this.riverGarden=new RiverGarden(this.root,this.time,this.night,this.lowPoly);
     this.ripples=[];
     for(let i=0;i<5;i++){
       const ring=new THREE.Mesh(new THREE.RingGeometry(.88,1,48),new THREE.MeshBasicMaterial({color:'#d6ece2',transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false}));

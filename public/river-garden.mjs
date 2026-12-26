@@ -18,7 +18,8 @@ function strip(rows,columns,point){
 }
 
 export class RiverGarden{
-  constructor(parent,time,night={value:0}){
+  constructor(parent,time,night={value:0},lowPoly=false){
+    this.lowPoly=lowPoly;
     this.root=new THREE.Group();this.root.name='river-and-arched-bridge';parent.add(this.root);this.time=time;this.night=night;
     this.random=seededRandom(5842);this.dummy=new THREE.Object3D();this.buildTerrain();this.buildRiver();this.buildBanks();this.buildBridge();this.buildFish();
   }
@@ -93,7 +94,7 @@ export class RiverGarden{
         }
       }
     }
-    const geo=new THREE.SphereGeometry(1,12,8),p=geo.attributes.position;
+    const geo=new THREE.SphereGeometry(1,...(this.lowPoly?[7,5]:[12,8])),p=geo.attributes.position;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=1+.07*Math.sin(x*5+z*3)*Math.cos(y*4-z*2);
       p.setXYZ(i,x*r,y*r,z*r);

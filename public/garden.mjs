@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {makeTreeLayout,seededRandom,fallingLeafPose} from './garden-layout.mjs';
 
 const TAU=Math.PI*2,UP=new THREE.Vector3(0,1,0);
-const PALETTES=[['#28744a','#398b51','#55a75e','#75bb75'],['#387d43','#4b9850','#6ab05f','#88c477'],['#256f50','#378b60','#53a86d','#7fbd86']];
+const PALETTES=[['#28744a','#398b51','#55a75e','#75bb75'],['#7e3d31','#b34d29','#e98929','#ffc245'],['#205144','#358467','#69aa54','#b3cf64']];
 
 export function makeLeafGeometry(species=0,rows=9){
   const positions=[],uvs=[],colors=[],indices=[];
@@ -61,7 +61,7 @@ function canopyTexture(){
 export class TempleGarden{
   constructor(parent,{batterySaver=false,lowPoly=false,groundHeight=()=>0}={}){
     this.root=new THREE.Group();this.root.name='detailed-garden';parent.add(this.root);this.layout=makeTreeLayout();this.trees=[];this.birds=[];this.audioSources=[];this.fallBatches=[];this.wind={value:0};this.groundHeight=groundHeight;
-    this.dummy=new THREE.Object3D();this.matrix=new THREE.Matrix4();this.color=new THREE.Color();this.branchTransforms=[];this.crownTransforms=[];this.leafMap=leafTexture();this.barkMap=barkTexture();this.geometries=[0,1,2].map(species=>makeLeafGeometry(species,lowPoly?5:9));
+    this.dummy=new THREE.Object3D();this.matrix=new THREE.Matrix4();this.color=new THREE.Color();this.branchTransforms=[];this.crownTransforms=[];this.leafMap=leafTexture();this.barkMap=barkTexture();this.geometries=[0,1,2].map(species=>makeLeafGeometry(species,lowPoly?3:9));
     this.material=new THREE.MeshStandardMaterial({map:this.leafMap,roughness:.94,side:THREE.DoubleSide,vertexColors:true});
     this.material.onBeforeCompile=shader=>{
       shader.uniforms.uGardenTime=this.wind;
@@ -78,7 +78,7 @@ export class TempleGarden{
     this.material.customProgramCacheKey=()=> 'garden-leaf-wind-v1';
     this.branchGeometry=new THREE.CylinderGeometry(.72,1,1,9);this.branchMaterial=new THREE.MeshStandardMaterial({map:this.barkMap,roughness:1,color:'#80694d'});
     for(const tree of this.layout)this.buildTree(tree);
-    const crownGeo=new THREE.SphereGeometry(1,...(lowPoly?[14,10]:[24,16])),crownPoints=crownGeo.attributes.position;
+    const crownGeo=new THREE.SphereGeometry(1,...(lowPoly?[10,7]:[24,16])),crownPoints=crownGeo.attributes.position;
     for(let i=0;i<crownPoints.count;i++){const x=crownPoints.getX(i),y=crownPoints.getY(i),z=crownPoints.getZ(i),r=1+.06*Math.sin(x*9+y*7)*Math.cos(z*11-y*5);crownPoints.setXYZ(i,x*r,y*r,z*r);}crownGeo.computeVertexNormals();
     const canopyMap=canopyTexture();
     this.crowns=new THREE.InstancedMesh(crownGeo,new THREE.MeshStandardMaterial({color:'#ffffff',map:canopyMap,bumpMap:canopyMap,bumpScale:.08,roughness:.98}),this.crownTransforms.length);this.crowns.name='lush-green-tree-crowns';
@@ -107,9 +107,9 @@ export class TempleGarden{
     const crowns=[];
     for(const [count,spread,level,size] of [[8,.64,.67,.40],[8,.50,.85,.39],[5,.29,1,.34],[3,.05,.82,.43]]){
       for(let i=0;i<count;i++){
-        const angle=i/count*TAU+level*3+tree.seed*.01;
+        const angle=i/count*TAU+level*3+tree.seed*.01+random()*.21;
         const color=new THREE.Color(PALETTES[tree.species][1]).lerp(new THREE.Color(PALETTES[tree.species][2]),.2+(i%3)*.15);
-        const crown={position:new THREE.Vector3(tree.x+Math.cos(angle)*r*spread,h*level+Math.sin(angle*3)*.1,tree.z+Math.sin(angle)*r*spread),radius:r*size,color};
+        const crown={position:new THREE.Vector3(tree.x+Math.cos(angle)*r*spread,h*level+Math.sin(angle*3)*.39,tree.z+Math.sin(angle)*r*spread),radius:r*size*(.9+random()*.29),color};
         crowns.push(crown);this.crownTransforms.push(crown);
         // Evenly spaced surface leaves keep texture visible from every direction.
         for(let j=0;j<32;j++){
@@ -118,7 +118,7 @@ export class TempleGarden{
           const base=crown.position.clone().add(new THREE.Vector3(normal.x,normal.y*.74,normal.z*.92).multiplyScalar(crown.radius*.98));
           const direction=normal.clone().add(new THREE.Vector3(0,.5,0)).normalize();
           const quaternion=new THREE.Quaternion().setFromUnitVectors(UP,direction);quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(UP,random()*TAU));
-          leaves.push({base,quaternion,size:.58+random()*.28,color:PALETTES[tree.species][(j+i)%4]});
+          leaves.push({base,quaternion,size:.32+random()*.24,color:PALETTES[tree.species][(j+i)%4]});
         }
       }
     }
@@ -137,7 +137,7 @@ export class TempleGarden{
           for(let pair=0;pair<3;pair++)for(const side of [-1,1]){
             const base=origin.clone().lerp(twig,.22+pair*.32),direction=axis.clone().multiplyScalar(.35).addScaledVector(across,side*.8).add(new THREE.Vector3(0,tree.species===2?-.4:.24,0)).normalize();
             const quaternion=new THREE.Quaternion().setFromUnitVectors(UP,direction);quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(UP,(random()-.5)*1.9));
-            const size=(tree.species===2?.72:.60)+random()*.32;leaves.push({base,quaternion,size,color:PALETTES[tree.species][Math.floor(random()*4)]});
+            const size=(tree.species===2?.45:.36)+random()*.24;leaves.push({base,quaternion,size,color:PALETTES[tree.species][Math.floor(random()*4)]});
           }
         }
       }

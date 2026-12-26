@@ -5,6 +5,7 @@ services:
     plan: starter
     region: singapore
     numInstances: 1
+    branch: main
     autoDeployTrigger: commit
     buildCommand: npm ci --omit=dev
     startCommand: npm start

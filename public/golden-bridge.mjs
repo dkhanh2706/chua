@@ -1,3 +1,4 @@
+import {Details} from './ornaments.mjs';
 import * as THREE from 'three';
 import {seededRandom} from './garden-layout.mjs';
 import {paint,pixels,instances,lampGlass} from './stone-court.mjs';
@@ -11,6 +12,9 @@ function surface(field,[x0,y0,z0],[x1,y1,z1],step){
   for(let k=0,n=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)values[n++]=field(x0+i*step,y0+j*step,z0+k*step);
   for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
     const n=i+j*nx+k*nx*ny;let count=0,sx=0,sy=0,sz=0;
+    if((values[n]<0)===(values[n+1]<0)&&(values[n]<0)===(values[n+nx]<0)&&(values[n]<0)===(values[n+nx+1]<0)
+      &&(values[n]<0)===(values[n+nx*ny]<0)&&(values[n]<0)===(values[n+nx*ny+1]<0)
+      &&(values[n]<0)===(values[n+nx*ny+nx]<0)&&(values[n]<0)===(values[n+nx*ny+nx+1]<0))continue;
     for(let c=0;c<8;c++)for(let axis=0;axis<3;axis++){
       if(c>>axis&1)continue;
       const d=c|1<<axis,at=q=>values[n+(q&1)+(q>>1&1)*nx+(q>>2)*nx*ny],a=at(c),b=at(d);if(a<0===b<0)continue;
@@ -29,23 +33,27 @@ function surface(field,[x0,y0,z0],[x1,y1,z1],step){
 }
 
 // A cupped hand. Local x points to the outside of the bend, y=0 is the walking surface above the palm, z runs along the bridge.
-function handGeometry(){
-  const bone=(x,y,z,[ax,ay,az,ar],[bx,by,bz,br])=>{
+function handGeometry(lowPoly){
+  const bone=(x,y,z,a,b)=>{
+    const ax=a[0],ay=a[1],az=a[2],ar=a[3],bx=b[0],by=b[1],bz=b[2],br=b[3];
     const dx=bx-ax,dy=by-ay,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz)));
-    return Math.hypot(x-ax-dx*t,y-ay-dy*t,z-az-dz*t)-ar-(br-ar)*t;
+    const px=x-ax-dx*t,py=y-ay-dy*t,pz=z-az-dz*t;
+    return Math.sqrt(px*px+py*py+pz*pz)-ar-(br-ar)*t;
   };
   const blend=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k/4;};
   const chain=(x,y,z,points,k)=>{let d=1e9;for(let i=1;i<points.length;i++)d=blend(d,bone(x,y,z,points[i-1],points[i]),k);return d;};
-  const fingers=[[-2.75,.94],[-.85,1.06],[1.05,1],[2.8,.8]].map(([z,l])=>[[3.3,-2.5,z,1.02],[5.05,-.7,z*1.1,.92],[5.5,1.7*l,z*1.13,.9],[4.9,4.3*l,z*1.08,.7]]);
+  const fingers=[[-2.75,1.06],[-.85,1.3],[1.05,1.14],[2.8,.82]].map(([z,l])=>[[3.3,-2.5,z,1.02],[5.16,-.7,z*1.1,.94],[5.61,1.5*l,z*1.15,.89],[5.46,2.94*l,z*1.24,.74],[4.8,4.32*l,z*1.29,.61]]);
   const palm=fingers.map(([knuckle])=>[[-3.6,-3.7,knuckle[2]*.45,1.35],knuckle]);
-  const arm=[[-3.4,-3.8,.1,1.75],[-6.4,-5,.3,1.75],[-10.5,-7,.6,2.2]],thumb=[[-2.6,-3.4,-1.2,1.4],[-4.9,-1.6,-2.3,1.2],[-5.15,1,-2.9,1],[-4.5,3.5,-3.2,.8]];
+  const arm=[[-3.4,-3.8,.1,1.75],[-6.4,-5,.3,1.75],[-10.5,-7,.6,2.2]],thumb=[[-2.6,-3.4,-1.2,1.4],[-4.9,-1.6,-2.3,1.2],[-5.15,1,-2.9,1],[-4.51,3.03,-3.55,.76]];
   return surface((x,y,z)=>{
     let hand=1e9,tips=1e9;
-    for(const p of palm)hand=blend(hand,bone(x,y,z,p[0],p[1]),.8);
-    for(const f of fingers)tips=Math.min(tips,chain(x,y,z,f,.3));
-    hand=blend(blend(hand,chain(x,y,z,arm,.8),1.2),chain(x,y,z,thumb,.4),.8);
+    // Skip bone chains well outside their influence, including the blend radius.
+    if(x>-6&&x<6&&y<0&&y>-6)for(const p of palm)hand=blend(hand,bone(x,y,z,p[0],p[1]),.8);
+    if(x>1&&y>-5)for(const f of fingers)tips=Math.min(tips,chain(x,y,z,f,.3));
+    if(x<0&&y<-1)hand=blend(hand,chain(x,y,z,arm,.8),1.2);
+    if(x<-0.5&&x>-7&&z<1)hand=blend(hand,chain(x,y,z,thumb,.4),.8);
     return blend(hand,tips,.6)+.05*Math.sin(x*2.1+z)*Math.sin(y*2.4)*Math.sin(z*1.9+y);
-  },[-12,-8.5,-5],[7,6,5],.24);
+  },[-13,-9.65,-5.4],[7.5,7.3,5.4],lowPoly?.34:.23);
 }
 
 // Weathered pale stone with moss and hairline cracks, drawn in the hand's own space.
@@ -61,17 +69,17 @@ function handMaterial(){
           mix(mix(stoneHash(i+vec3(0,0,1)),stoneHash(i+vec3(1,0,1)),f.x),mix(stoneHash(i+vec3(0,1,1)),stoneHash(i+vec3(1)),f.x),f.y),f.z);}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 sp=vStone+20.;float broad=stoneNoise(sp*.8),fine=stoneNoise(sp*3.1),grit=stoneNoise(sp*11.);
-        vec3 stone=mix(vec3(.30,.34,.37),vec3(.66,.70,.72),smoothstep(.2,.7,broad*.6+fine*.4));
-        float moss=smoothstep(.53,.62,broad*.5+fine*.35+grit*.15-clamp(vStone.y,-5.,5.)*.018);
-        stone=mix(stone,vec3(.10,.125,.05),moss*.8);
-        stone*=1.-.2*(1.-smoothstep(.0,.025,abs(stoneNoise(sp*1.3+7.)-.5)));
+        vec3 stone=mix(vec3(.26,.29,.27),vec3(.70,.66,.55),smoothstep(.2,.7,broad*.6+fine*.4));
+        float moss=smoothstep(.53,.71,broad*.5+fine*.35+grit*.15-clamp(vStone.y,-5.,5.)*.018);
+        stone=mix(stone,vec3(.055,.132,.047),moss*.94);
+        stone*=1.-.42*(1.-smoothstep(.0,.025,abs(stoneNoise(sp*1.3+7.)-.5)));
         diffuseColor.rgb*=stone*(.86+grit*.28);`);
   };
   return m;
 }
 
 // Cầu Vàng: a curved gold-railed deck carried by two giant stone hands.
-export function buildBridge(){
+export function buildBridge(lowPoly=false){
   const {BRIDGE,HANDS,COAST,bridgeX,bridgeDeck}=window,g=new THREE.Group(),random=seededRandom(2018),edge=BRIDGE.half+.2;g.name='golden-bridge';
   const frame=z=>{const along=V(bridgeX(z+.05)-bridgeX(z-.05),0,.1).normalize();return{at:V(bridgeX(z),bridgeDeck(z),z),along,out:V(along.z,0,-along.x)};};
   const on=(z,side,y)=>{const f=frame(z);return f.at.addScaledVector(f.out,side).setY(f.at.y+y);};
@@ -88,7 +96,7 @@ export function buildBridge(){
     const mesh=new THREE.Mesh(geometry,material);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
   };
   const gold=(color,extra={})=>paint(color,{metalness:.3,roughness:.36,emissive:'#8a5c08',emissiveIntensity:.35,side:THREE.DoubleSide,...extra});
-  const planks=pixels(64,128,(x,y)=>{const board=y>>5,v=(y%32<3?78:142+board*7)+random()*14;return[v,v*.83,v*.78];});
+  const planks=pixels(64,128,(x,y)=>{const board=y>>5,v=(y%32<3?78:142+board*7)+random()*14;return[v+20,v*.64,v*.36];});
   sweep([[-edge,0],[edge,0]],paint('#ffffff',{map:planks,side:THREE.DoubleSide}));
   const slats=pixels(32,64,(x,y)=>{const bar=(y+x)%16<9,v=bar?255:150;return[v,v,v];});
   for(const s of [-1,1]){
@@ -106,12 +114,36 @@ export function buildBridge(){
     for(let i=0;i<=108;i++){const z=BRIDGE.z0+i/108*(BRIDGE.z1-BRIDGE.z0);bar(on(z,s*edge,-.05),on(z,s*lean(1.1),1.1),i%6?.04:.1);}
   }
   const posts=new THREE.InstancedMesh(box,bright,bars.length);bars.forEach((m,i)=>posts.setMatrixAt(i,m));posts.castShadow=true;posts.computeBoundingSphere();g.add(posts);
+  // Planter boxes follow the outside of the rails. Each crown light marks a post.
+  const ornaments=new Details(g),blossom=new THREE.IcosahedronGeometry(1,0);
+  for(const side of [-1,1]){
+    sweep([[side*(edge+.05),.03],[side*(edge+.44),.03],[side*(edge+.44),.26],[side*(edge+.31),.26]],gold('#995423'));
+    sweep(square(side,edge+.49,-.38,.042),glow);
+    sweep(square(side,edge-.35,.012,.024),bright);
+    for(let i=0;i<=18;i++){
+      const z=BRIDGE.z0+(BRIDGE.z1-BRIDGE.z0)*i/18;
+      const p=on(z,side*lean(1.1),1.18);
+      ornaments.post('#9b5b24',p.x,p.y,p.z,.105,.28);
+      ornaments.oval('#ffdb84',p.x,p.y+.21,p.z,.14,.19,.14,0,'paper');
+      if(i%3===0){
+        ornaments.post('#c6953d',p.x,p.y+.38,p.z,.11,.12);
+        ornaments.oval('#ffe7a2',p.x,p.y+.62,p.z,.17,.25,.17,0,'paper');
+      }
+    }
+    for(let i=0;i<240;i++){
+      const z=from+(to-from)*i/240,p=on(z,side*(edge+.25+random()*.15),.28);
+      ornaments.put(blossom,i%2?'#377456':'#61964e',p.x,p.y,p.z,.24,.2,.23,i);
+      ornaments.put(blossom,['#e6645a','#ffB778','#ffe2c2','#e84842'][i%4],p.x,p.y+.17+random()*.12,p.z,.125,.135,.14,i);
+    }
+  }
+  ornaments.finish();
+
   // One slim green column with gold branches carries the crown of the arch.
   const mid=(BRIDGE.z0+BRIDGE.z1)/2,foot=on(mid,0,-3),height=foot.y-COAST.waterY+1.5,column=new THREE.Mesh(new THREE.CylinderGeometry(.38,.46,height,16),paint('#1f5a43'));
   column.position.copy(foot).y-=height/2;g.add(column);
   for(const side of [-1.9,1.9])for(const along of [-2.4,2.4]){const branch=new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(foot.clone().setY(foot.y-.2),on(mid+along,side,-.85)),1,.11,8),bright);g.add(branch);}
 
-  const hand=handGeometry(),stone=handMaterial(),rock=new THREE.IcosahedronGeometry(1,1),p=rock.attributes.position;
+  const hand=handGeometry(lowPoly),stone=handMaterial(),rock=new THREE.IcosahedronGeometry(1,1),p=rock.attributes.position;
   for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=.86+.16*Math.sin(v.x*5+v.y*3)*Math.cos(v.z*4-v.y*2);p.setXYZ(i,v.x*k,v.y*k,v.z*k);}
   rock.computeVertexNormals();
   HANDS.forEach(({z},n)=>{
@@ -119,7 +151,16 @@ export function buildBridge(){
     const mesh=new THREE.Mesh(hand,stone);mesh.castShadow=mesh.receiveShadow=true;if(n)mesh.scale.z=-1;group.add(mesh);
     const sea=COAST.waterY-f.at.y,rocks=[];
     for(let i=0;i<20;i++){const a=i*2.4,r=1.6+random()*2.4,s=.8+random()*.9;rocks.push([-9.2+Math.cos(a)*r,sea+.1+random()*.7,Math.sin(a)*r*1.15,s*1.25,s,s*1.1,random()*6]);}
-    instances(group,rock,paint('#8d8e88',{flatShading:true}),rocks);
+    instances(group,rock,paint('#637775',{flatShading:true}),rocks);
+    const moss=new Details(group);
+    for(const [x,y,z,w,h] of rocks){
+      moss.put(blossom,'#4c8043',x,y+.52*h,z,w*.84,h*.56,w*.9,random()*6);
+      for(let k=0;k<5;k++){
+        const a=k*1.26;
+        moss.put(blossom,k%2?'#7ca84e':'#32714d',x+Math.cos(a)*w*.48,y+h*.89,z+Math.sin(a)*w*.48,.36,.68,.37,[.42,a,.6]);
+      }
+    }
+    moss.finish();
   });
   return g;
 }

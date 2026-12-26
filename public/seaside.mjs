@@ -34,14 +34,14 @@ function grid(rows,columns,point){
 }
 
 export class Seaside{
-  constructor(parent,night={value:0},{lowPoly=false}={}){
+  constructor(parent,night={value:0},{lowPoly=false,sunset={value:0},rain={value:0}}={}){
     this.lowPoly=lowPoly;
     this.layout=window.COAST;this.shore=window.coastShoreZ;this.height=window.coastHeight;this.progress=window.coastProgress;
     this.root=new THREE.Group();this.root.name='open-sea-and-sloping-beach';parent.add(this.root);
-    this.time={value:0};this.night=night;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);this.pagoda=buildOnePillarPagoda(this.root);this.bridge=buildBridge();this.court=buildStoneCourt(flagTexture());this.root.add(this.bridge,this.court,buildPath());
+    this.time={value:0};this.night=night;this.sunset=sunset;this.rain=rain;this.boats=[];this.buildBeach();this.buildSea();this.buildBoats();this.buildLighthouse();this.buildIsland();this.docks=buildDocks();this.root.add(this.docks);this.mausoleum=buildMausoleum(this.root);this.flag=buildFlagSquare(this.root);this.pagoda=buildOnePillarPagoda(this.root);this.bridge=buildBridge(lowPoly);this.court=buildStoneCourt(flagTexture());this.root.add(this.bridge,this.court,buildPath());
   }
   buildBeach(){
-    const c=this.layout,geometry=grid(260,240,(v,u)=>{
+    const c=this.layout,geometry=grid(...(this.lowPoly?[148,148]:[260,240]),(v,u)=>{
       const x=THREE.MathUtils.lerp(-92,92,u),z=THREE.MathUtils.lerp(-108,88,v);
       return[x,this.height(x,z)-.025,z];
     });
@@ -53,7 +53,7 @@ export class Seaside{
       if(!inner&&ids.some(j=>this.progress(p.getX(j),p.getZ(j))<1.5))triangles.push(...ids);
     }
     geometry.setIndex(triangles);
-    const grass=new THREE.Color('#83ac76'),dry=new THREE.Color('#e9d6a7'),wet=new THREE.Color('#b4b397');
+    const grass=new THREE.Color('#83ac76'),dry=new THREE.Color('#f9dfa6'),wet=new THREE.Color('#aa9673');
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i),t=this.progress(x,z);
       const color=dry.clone().lerp(wet,THREE.MathUtils.smoothstep(t,.73,1));
@@ -89,15 +89,15 @@ export class Seaside{
       return[Math.sign(a)*Math.pow(Math.abs(a),2.2)*2400,c.waterY,-17+Math.sign(b)*Math.pow(Math.abs(b),2.2)*2400];
     });
     const material=new THREE.ShaderMaterial({
-      side:THREE.DoubleSide,uniforms:{uTime:this.time,uNight:this.night,
-        uDayHorizon:{value:new THREE.Color('#a8c9cd').convertLinearToSRGB()},uNightHorizon:{value:new THREE.Color('#111e38').convertLinearToSRGB()}},
+      side:THREE.DoubleSide,uniforms:{uTime:this.time,uNight:this.night,uSunset:this.sunset,uRain:this.rain,
+        uDayHorizon:{value:new THREE.Color('#f2dfc1').convertLinearToSRGB()},uNightHorizon:{value:new THREE.Color('#2a4766').convertLinearToSRGB()}},
       vertexShader:`uniform float uTime;varying vec3 vWorld;
         ${waterWaveGLSL}
         ${shorelineGLSL()}
         void main(){vec3 p=position;
           p.y+=waterWaves(p.xz,uTime).x*smoothstep(-1.,8.,coastDistance(p.xz));
           vWorld=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);}`,
-      fragmentShader:`uniform float uTime;uniform float uNight;uniform vec3 uDayHorizon;uniform vec3 uNightHorizon;varying vec3 vWorld;
+      fragmentShader:`uniform float uTime;uniform float uNight,uSunset,uRain;uniform vec3 uDayHorizon;uniform vec3 uNightHorizon;varying vec3 vWorld;
         ${waterWaveGLSL}
         ${shorelineGLSL()}
         float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -115,24 +115,34 @@ export class Seaside{
           // Small wind ripples fade with pixel footprint to avoid distant shimmer.
           float detailFade=1.-smoothstep(.2,1.1,max(length(dFdx(p)),length(dFdy(p))));
           vec3 detail=waterWave(p,uTime,vec2(.8,-.6),6.8,.006,2.4)*detailFade;
-          vec2 slope=(waves.yz+detail.yz)*nearShore;
+          vec2 chop=vec2(noise(p*vec2(.58,1.08)+uTime*.19),noise(p*vec2(.92,2.15)-uTime*.24))-.5;
+          float farFade=1.-smoothstep(50.,350.,length(cameraPosition.xz-p));
+          vec2 slope=(waves.yz*(.26+farFade*.5)+detail.yz+chop*.24*detailFade)*nearShore;
           vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
           vec3 view=normalize(cameraPosition-vWorld),reflected=reflect(-view,normal);
           float fresnel=.025+.975*pow(1.-max(dot(normal,view),0.),5.);
           float depth=1.-exp(-max(0.,distance)*.055);
-          vec3 water=mix(vec3(.13,.48,.43),vec3(.018,.16,.25),depth);
+          float caustic=noise(p*.14+waves.x)*.65+noise(p*.6+waves.x)*.35;
+          vec3 shallows=mix(vec3(.065,.58,.48),vec3(.21,.78,.62),caustic);
+          vec3 water=mix(shallows,vec3(.008,.205,.31),depth);
+          water=mix(water,vec3(.009,.095,.215),smoothstep(18.,85.,distance));
+          water+=vec3(.16,.19,.15)*smoothstep(.68,.87,caustic)*(1.-depth);
           water+=vec3(.025,.065,.052)*waves.x;
           water*=mix(vec3(1.),vec3(.17,.27,.43),uNight);
           float skyHeight=smoothstep(0.,.8,reflected.y);
-          vec3 sky=mix(vec3(.48,.69,.71),vec3(.17,.40,.62),skyHeight);
+          vec3 sky=mix(vec3(.32,.62,.84),vec3(.12,.40,.72),skyHeight);
           float cloud=noise(reflected.xz*5.+vec2(uTime*.008,0.));
           sky+=vec3(.08)*smoothstep(.5,.8,cloud)*(1.-skyHeight*.6);
+          vec3 dusk=mix(vec3(1.,.35,.125),vec3(.235,.09,.25),skyHeight);
+          sky=mix(sky,dusk,uSunset);
+          water=mix(water,vec3(.085,.066,.17)+water*.29,uSunset*.78);
           sky=mix(sky,mix(vec3(.055,.09,.16),vec3(.012,.025,.065),skyHeight),uNight);
-          water=mix(water,sky,fresnel*.82);
-          vec3 sun=normalize(vec3(-.45,.82,.35)),moon=normalize(vec3(-.24,.72,-.65));
-          float sunGlint=pow(max(dot(normal,normalize(sun+view)),0.),240.);
+          water=mix(water,sky,fresnel*(.54+.25*uSunset));
+          water=mix(water,vec3(.11,.18,.23)*(1.-uNight*.77),uRain*.4);
+          vec3 sun=normalize(vec3(-.44,.46-.333*uSunset,-1.)),moon=normalize(vec3(-.24,.72,-.65));
+          float sunGlint=pow(max(dot(normal,normalize(sun+view)),0.),240.-155.*uSunset);
           float moonGlint=pow(max(dot(normal,normalize(moon+view)),0.),170.);
-          water+=vec3(1.,.87,.62)*sunGlint*.48*(1.-uNight)+vec3(.45,.61,.85)*moonGlint*.32*uNight;
+          water+=mix(vec3(1.,.87,.62),vec3(1.,.39,.09),uSunset)*sunGlint*2.8*(1.-uNight)*(1.-uRain*.7)+vec3(.45,.61,.85)*moonGlint*.32*uNight;
           // Broken crests travel towards the entire island, then dissolve in the wash.
           vec2 drift=p*.48+vec2(uTime*.11,-uTime*.17);
           float lace=noise(drift)*.65+noise(drift*2.7)*.35;
@@ -141,14 +151,14 @@ export class Seaside{
           float patches=smoothstep(.24,.72,lace);
           float wash=(1.-smoothstep(.08,1.25,edge))*(.3+.7*patches);
           float pores=.55+.45*smoothstep(.2,.75,noise(drift*6.3));
-          float foam=clamp((breaker*patches*.6+wash*.75)*pores,0.,.85);
+          float foam=clamp((breaker*patches*.96+wash*.97)*pores,0.,.85);
           vec3 foamColor=mix(vec3(.79,.88,.81),vec3(.16,.23,.32),uNight);
           water=mix(water,foamColor,foam);
           gl_FragColor=vec4(water,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          float haze=smoothstep(140.,1050.,length(cameraPosition.xz-vWorld.xz));
-          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uDayHorizon,uNightHorizon,uNight),haze);
+          float haze=smoothstep(95.,640.,length(cameraPosition.xz-vWorld.xz));
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(mix(uDayHorizon,vec3(1.,.56,.37),uSunset),uNightHorizon,uNight),haze);
         }`
     });
     this.water=new THREE.Mesh(geometry,material);this.water.name='ocean-to-the-horizon';this.root.add(this.water);
