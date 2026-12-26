@@ -15,8 +15,10 @@ for(const mobile of [false,true])test(`moon garden seating and automatic firewor
     await expect(page.locator('#canvas')).toHaveAttribute('data-watching-fireworks','true');await expect(page.locator('#canvas')).toHaveAttribute('data-time-of-day','night');
     await expect(page.locator('#time-of-day')).toBeDisabled();
     await expect.poll(()=>page.evaluate(()=>window.moonQA.view.cycle.amount)).toBeGreaterThan(.95);
-    const scene=await page.evaluate(()=>{const v=window.moonQA.view,moon=v.moonGarden.moon.position.clone().project(v.camera);return{moon:v.moonGarden.moon.visible,moonInView:Math.abs(moon.x)<1&&Math.abs(moon.y)<1,fireworks:v.moonGarden.fireworks.visible,glow:v.pond.bed.material.emissiveIntensity,seatHeight:v.models.get(window.moonQA.me.id).root.position.y,particles:v.moonGarden.fireworks.geometry.attributes.position.count};});
-    expect(scene.moon).toBe(true);expect(scene.moonInView).toBe(true);expect(scene.fireworks).toBe(true);expect(scene.glow).toBeGreaterThan(.5);expect(scene.particles).toBe(512);expect(scene.seatHeight).toBeCloseTo(.355,1);
+    const scene=await page.evaluate(()=>{const v=window.moonQA.view,visitor=v.models.get(window.moonQA.me.id),moon=v.moonGarden.moon.position.clone().project(v.camera);return{moon:v.moonGarden.moon.visible,moonInView:Math.abs(moon.x)<1&&Math.abs(moon.y)<1,fireworks:v.moonGarden.fireworks.visible,glow:v.pond.bed.material.emissiveIntensity,seatHeight:visitor.root.position.y+visitor.rig.seatOffset,particles:v.moonGarden.fireworks.geometry.attributes.position.count};});
+    expect(scene.moon).toBe(true);expect(scene.moonInView).toBe(true);expect(scene.fireworks).toBe(true);expect(scene.glow).toBeGreaterThan(.5);expect(scene.particles).toBe(512);
+    // The model origin is below the sitting surface by the height of its pelvis.
+    expect(scene.seatHeight).toBeCloseTo(.95,2);
     await page.waitForTimeout(1200);await page.screenshot({path:`test-results/moon-garden-${mobile?'mobile':'desktop'}.png`});
     const initialCamera=await page.evaluate(()=>({position:window.moonQA.view.camera.position.toArray(),yaw:window.moonQA.view.watchYaw,rotation:window.moonQA.view.camera.quaternion.toArray()}));
     const drag=async(from,to)=>{
